@@ -145,9 +145,10 @@ const T={
  chomp:{n:'ロボ・チョンパー',e:'🦖',spr:'chomp',rar:2,desc:'家に近づいた敵（レーンの手前30%）にかみつく大ダメージ。すぐ近くの敵も巻き込む'},
  bomb:{n:'ボム・チェリー',e:'🍒',spr:'bomb',rar:3,desc:'迫撃弾で範囲ダメージ'}};
 const RNG={tanpopo:{iv:1.8,d:24,col:'#ffe14a',home:1},pea:{iv:1.4,d:25,sp:340,col:'#c5f'},wall:{iv:2.2,d:22,sp:300,col:'#6e4',split:6},ice:{iv:1.4,d:16,sp:340,col:'#7df',frz:25},twin:{iv:1.5,d:22,sp:360,col:'#c5f',dbl:1,shots:[.25,.06]},chomp:{iv:2.2,d:120,col:'#fa3',bite:1,shots:[.07]},bomb:{iv:5,d:95,col:'#f93',aoe:1}};
-// 敵：hd＝家への1撃のダメージ、ai＝攻撃の間隔（秒）、spr＝敵スプライトのキー（ZSPR）
-const Z={norm:{hp:100,sp:16,e:'🧟',hd:4,ai:1,s:52,rw:1,spr:'z_norm'},dash:{hp:60,sp:34,e:'🤪',hd:3,ai:.7,s:46,rw:1,spr:'z_dash'},tank:{hp:420,sp:9,e:'👹',hd:8,ai:1.4,s:64,rw:3,spr:'z_tank'},boss:{hp:2600,sp:7,e:'🧟',hd:20,ai:1.5,s:92,rw:10,spr:'z_boss'}};
-const HX=z=>X0+12+Z[z.ty].s*.35,ZATK=.5;
+// 敵：hd＝家への1撃のダメージ、ai＝攻撃の間隔（秒）、spr＝敵スプライトのキー（ZSPR）、rng＝遠距離（家からこれだけ離れて止まり、弾を撃つ）
+// norm＝アリ、tank＝装甲アリ、cannon＝大砲装甲アリ（ステージ6から）
+const Z={norm:{hp:100,sp:16,e:'🐜',hd:4,ai:1,s:52,rw:1,spr:'z_ant'},dash:{hp:60,sp:34,e:'🤪',hd:3,ai:.7,s:46,rw:1,spr:'z_dash'},tank:{hp:420,sp:9,e:'🐜',hd:8,ai:1.4,s:62,rw:3,spr:'z_ant_armor'},cannon:{hp:700,sp:8,e:'🐜',hd:12,ai:2.4,s:70,rw:5,spr:'z_ant_cannon',rng:250},boss:{hp:2600,sp:7,e:'🧟',hd:20,ai:1.5,s:92,rw:10,spr:'z_boss'}};
+const HX=z=>X0+12+Z[z.ty].s*.35+(Z[z.ty].rng||0),ZATK=.5,EBS=420;
 const RAR=['N','R','SR','SSR'],RARW=[55,30,12,3];
 const COL=[{n:'ノーマル',m:1,c:'#b9a27a'},{n:'シルバー',m:1.4,c:'#dfe7ef'},{n:'ゴールド',m:1.9,c:'#ffd24a'},{n:'ダイヤ',m:2.6,c:'#7ff3ff'},{n:'虹色',m:3.6,c:'rainbow'}],COLW=[50,28,14,6,2];
 const IVK=['atk','spd','crt'],IVL=['攻撃','連射','会心'],IVT=[[1,30],[31,55],[56,75],[76,92],[93,100]],IVW=[40,30,18,9,3];
@@ -199,7 +200,7 @@ const hstep=()=>Math.floor(B.time*6)%12,colStr=c=>c===4?`hsl(${hstep()*30},100%,
 function burst(x,y,col,n=14){if(B.ps.length>260)n=Math.min(n,3);for(let i=0;i<n;i++)B.ps.push({x,y,vx:(RND()-.5)*260,vy:-RND()*220,l:.6+RND()*.4,col,s:4+RND()*6})}
 function floatT(x,y,t,col='#ffb300',sz=20){if(B.fl.length<50)B.fl.push({x,y,t,l:1,col,sz})}
 function spawn(){const s=G.stage,boss=s%5===0&&B.spawned===KPS-1;let ty='norm';
- if(boss)ty='boss';else{const r=RND(),tk=.12+Math.min(.25,s*.008);if(r<tk)ty='tank';else if(r<tk+.25)ty='dash'}
+ if(boss)ty='boss';else{const r=RND(),cn=s>=6?Math.min(.18,(s-5)*.02):0,tk=.12+Math.min(.25,s*.008);if(r<cn)ty='cannon';else if(r<cn+tk)ty='tank';else if(r<cn+tk+.25)ty='dash'}
  const z=Z[ty],hp=z.hp*Math.pow(1.15,s-1);
  B.zs.push({ty,r:Math.floor(RND()*ROWS),x:W+30,hp,max:hp,frz:0,frozen:0,flash:0,ph:RND()*6,spm:1+Math.min(.5,s*.01),ha:0,at:0,aa:0,pd:0});B.spawned++;
  if(boss){B.banner=2;B.msg='⚠️ ボスゾンビ出現！'}}
@@ -232,6 +233,8 @@ function update(dt){
   if(!s.pend&&s.t>=st.iv&&tg){s.t=0;s.pend=1;s.atk=.5;s.pop=.15;s.sh=0}
   const SHT=R.shots||[.25];while(s.pend&&s.sh<SHT.length&&s.atk<=SHT[s.sh]){fire(u,r,st,s.sh);s.sh++}if(s.pend&&s.sh>=SHT.length)s.pend=0}
  for(const b of B.bs){
+  // 敵の砲弾：まっすぐ左へ飛んで、家の線に当たったらホームHPを減らす
+  if(b.k==='eb'){b.x-=EBS*dt;if(b.x<=X0+4){b.dead=true;G.home-=b.d;burst(X0,b.y,'#f93',14);burst(X0,b.y,'#777',8);floatT(X0+24,b.y-18,'-'+b.d,'#f33',20);snd(80,.15,'sawtooth')}continue}
   if(b.k==='bomb'){b.t+=dt;const q=Math.min(1,b.t/b.dur);b.x=b.sx+(b.tx-b.sx)*q;b.y=b.y0-Math.sin(q*Math.PI)*120;
    if(q>=1){b.dead=true;B.zs.forEach(z=>{if(Math.hypot(z.x-b.tx,cy(z.r)-b.y0)<115)hit(z,b)});B.fx.push({k:'boom',x:b.x,y:b.y0,l:.5});burst(b.x,b.y0,'#f93',24);burst(b.x,b.y0,'#ff5',12);snd(90,.25,'sawtooth');floatT(b.x,b.y0-30,'BOOM!','#f33')}continue}
   if(b.k==='orb'){b.age+=dt;if(!b.tg||b.tg.dead||b.tg.hp<=0)b.tg=nearest(b.x,b.y);
@@ -255,7 +258,9 @@ function update(dt){
   else{z.x=hx;if(!z.ha){z.ha=1;z.at=.3;z.aa=0;z.pd=0}
    z.aa=Math.max(0,(z.aa||0)-dt*mv);z.at-=dt*mv;
    if(z.at<=0&&!z.pd){z.at=d.ai;z.aa=ZATK;z.pd=1}
-   if(z.pd&&z.aa<=ZATK*.4&&z.hp>0){z.pd=0;G.home-=d.hd;burst(X0,cy(z.r)-6,'#f44',8);floatT(X0+22,cy(z.r)-34,'-'+d.hd,'#f33',18);snd(z.ty==='boss'?70:110,.08,'sawtooth')}}}
+   if(z.pd&&z.aa<=ZATK*.4&&z.hp>0){z.pd=0;
+    if(d.rng){const h=d.s*1.7,mx=z.x-h*.43,my=cy(z.r)+30-h*.5;B.bs.push({k:'eb',x:mx,y:my,d:d.hd});burst(mx,my,'#fb4',10);burst(mx,my,'#999',6);snd(60,.18,'sawtooth')}
+    else{G.home-=d.hd;burst(X0,cy(z.r)-6,'#f44',8);floatT(X0+22,cy(z.r)-34,'-'+d.hd,'#f33',18);snd(z.ty==='boss'?70:110,.08,'sawtooth')}}}}
  for(const z of B.zs)if(z.hp<=0&&!z.dead){z.dead=true;G.kills++;const c=Math.round(Z[z.ty].rw*6*Math.pow(1.12,G.stage-1));G.coins+=c;B.earn+=c;
   if(B.fx.length<60)B.fx.push({k:'zdie',ty:z.ty,x:z.x,y:cy(z.r),l:.6});
   burst(z.x,cy(z.r),['#7f7','#fd5','#f6a','#6cf'][Math.floor(RND()*4)],16);floatT(z.x,cy(z.r)-30,'+💰'+fmt(c),'#ffb300')}
@@ -296,8 +301,8 @@ function cactBall(gc){const k='cb'+(gc||'');let c=CACHE.get(k);if(c)return c;c=m
  x.fillStyle='#ff6fae';x.beginPath();x.arc(0,-12,4,0,7);x.fill();x.fillStyle='#ffd23f';x.beginPath();x.arc(0,-12,1.6,0,7);x.fill();
  CACHE.set(k,c);return c}
 function hpbar(x,y,w,v){ctx.fillStyle='#0006';ctx.fillRect(x-w/2,y,w,5);ctx.fillStyle=v>.5?'#5d5':v>.25?'#fc3':'#f44';ctx.fillRect(x-w/2,y,w*Math.max(0,v),5)}
-// 敵スプライトの1コマを描く（足元＝fy）
-function drawZ(s,f,x,fy,sz){const h=sz*1.7,w=h*s.w/s.h;ctx.save();ctx.translate(x,fy);if(s.flip)ctx.scale(-1,1);ctx.drawImage(s.i,(f%4)*s.w,(f>>2)*s.h,s.w,s.h,-w/2,-h,w,h);ctx.restore()}
+// 敵スプライトの1コマを描く（足元＝fy）。ChatGPTのシートはマスの下に15%ほど余白があるので、その分下げる
+function drawZ(s,f,x,fy,sz){const h=sz*1.7,w=h*s.w/s.h;ctx.save();ctx.translate(x,fy+h*.15);if(s.flip)ctx.scale(-1,1);ctx.drawImage(s.i,(f%4)*s.w,(f>>2)*s.h,s.w,s.h,-w/2,-h,w,h);ctx.restore()}
 function drawOrb(b){const c=b.hue!=null?`hsl(${(b.hue+hstep()*30)%360},100%,60%)`:b.c,t=b.tr,n=t.length/2;
  ctx.fillStyle=c;for(let i=0;i<n;i++){ctx.globalAlpha=(i+1)/n*.45;ctx.beginPath();ctx.arc(t[i*2],t[i*2+1],3+i*.9,0,7);ctx.fill()}ctx.globalAlpha=1;
  const r=b.crit?24:18,g=glow(c,r);ctx.drawImage(g,b.x-r,b.y-r);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,b.crit?7:5,0,7);ctx.fill()}
@@ -329,6 +334,7 @@ function draw(){
   if(!zs){if(z.ty==='tank')emD('🛡️',z.x-24,y+12,22);if(z.ty==='boss')emD('👑',z.x,y-d.s*.55,34)}
   {const by=cy(z.r)-(z.ty==='boss'?62:42),bw=z.ty==='boss'?70:40;hpbar(z.x,by,bw,z.hp/z.max);if(z.frz>0||z.frozen>0){ctx.fillStyle='#0006';ctx.fillRect(z.x-bw/2,by+6,bw,4);ctx.fillStyle=z.frozen>0?'#fff':'#3ad1ff';ctx.fillRect(z.x-bw/2,by+6,bw*(z.frozen>0?z.frozen/FRZ_T:z.frz/100),4)}}}
  for(const b of B.bs){if(b.k==='orb'){drawOrb(b);continue}
+  if(b.k==='eb'){const P=PRI.cannonball;if(P&&P.i.complete){const k=1.5;ctx.drawImage(P.i,b.x-P.h*k/2,b.y-P.h*k/2,P.w*k,P.h*k)}else{ctx.fillStyle='#222';ctx.beginPath();ctx.arc(b.x,b.y,11,0,7);ctx.fill()}continue}
   if(b.k==='needle'){const al=Math.min(1,b.l*4);ctx.save();ctx.globalAlpha=al;ctx.translate(b.x,b.y);ctx.rotate(b.a);
    if(b.u>=2){const g=glow(colStr(b.u),18);ctx.drawImage(g,-18,-18)}
    ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-14,-7);ctx.lineTo(-8,0);ctx.lineTo(-14,7);ctx.closePath();ctx.fillStyle='#2f7d22';ctx.strokeStyle='#fffbe0';ctx.lineWidth=2;ctx.stroke();ctx.fill();
@@ -388,7 +394,7 @@ function vEq(){const tot=G.eq.reduce((a,id)=>a+(U(id)?pw(U(id)):0),0),bt=bestTea
  return `<div class=ph><h3>🧩 編成</h3><span>総戦闘力 <b>⚔️${fmt(tot)}</b></span></div>
  <button class="gbtn g" onclick="autoEq()">✨ おまかせ編成（最強の5体）${bt>tot?`<small>今より ⚔️+${fmt(bt-tot)} 強くなります</small>`:'<small>いまが最強の編成です</small>'}</button>
  ${G.eq.map((id,r)=>{const u=U(id);return `<div class="lane ${u?'bc'+u.col:''}" onclick="openLane(${r})"><span class=ln>${r+1}</span>${u?`${icoHTML(u.k,46,u.col)}<span class=mid><span class=nm>${T[u.k].n}</span>${badges(u)}</span><span class=pw>⚔️${fmt(pw(u))}</span><button class=mb onclick="event.stopPropagation();unEq(${r})">外す</button>`:`<span class="mid empty">空きレーン ― タップしてキャラを置く</span><span class=mb>＋ 置く</span>`}</div>`}).join('')}
- <p class=mu>レーンをタップ（またはバトル画面の左の家のマスをタップ）すると、置くキャラを選べます。<br>🌼タンポポは全レーンを攻撃。ほかのキャラは自分のレーンだけを守ります。<br>🧟ゾンビは家の前まで来ると、倒されるまで家を叩き続けます。</p>`}
+ <p class=mu>レーンをタップ（またはバトル画面の左の家のマスをタップ）すると、置くキャラを選べます。<br>🌼タンポポは全レーンを攻撃。ほかのキャラは自分のレーンだけを守ります。<br>🐜敵は家の前まで来ると、倒されるまで家を攻撃し続けます。大砲アリは離れた所から砲撃してきます。</p>`}
 function unEq(r){G.eq[r]=null;save();render()}
 function autoEq(){const L=bestTeam(),old=G.eq.slice();const ids=L.map(u=>u.id);
  // すでに置いてあるキャラはなるべく同じレーンのまま

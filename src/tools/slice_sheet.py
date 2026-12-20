@@ -15,6 +15,7 @@
 # --rows   : 使う行の上端Y（植物は2つ、--enemy は3つ）。足元の高さが揃うように選ぶ
 # --cellh  : 1マスの高さ（元画像のピクセル）
 # --frames : コマの並び。0-3=1行目の1-4列、4-7=2行目、8-11=3行目。省略時 植物0..7、敵0..11
+# --clean N: アルファがN未満のうすいモヤを消す（ChatGPTの絵の背景がうっすら曇っているとき。例 --clean 70）
 # --enemy  : 敵として登録（3行、ZSPR に入る）。右向きの絵なら --flip も付ける
 # --proj   : 弾などの追加画像。x0,y0,x1,y1:縮小率:名前 （PRJ[名前] に入る。複数指定可）
 import sys, json, base64, io, os, argparse
@@ -44,9 +45,15 @@ def main():
     ap.add_argument('--rows', default='0,340'); ap.add_argument('--cellh', type=int, default=340)
     ap.add_argument('--frames', default=None); ap.add_argument('--scale', type=float, default=0.6)
     ap.add_argument('--proj', action='append', default=[]); ap.add_argument('--scan', action='store_true')
-    ap.add_argument('--enemy', action='store_true'); ap.add_argument('--flip', action='store_true')
+    ap.add_argument('--enemy', action='store_true'); ap.add_argument('--clean', type=int, default=0); ap.add_argument('--flip', action='store_true')
     a = ap.parse_args()
-    im = Image.open(a.image).convert('RGBA'); alpha = np.asarray(im)[:, :, 3] > 60
+    im = Image.open(a.image).convert('RGBA')
+    if a.clean:
+        arr = np.asarray(im).copy(); al = arr[:, :, 3].astype(float)
+        lo = a.clean * .6  # lo未満は0、lo〜cleanはなめらかに、clean以上はそのまま
+        arr[:, :, 3] = np.where(al < lo, 0, np.where(al < a.clean, (al - lo) / (a.clean - lo) * a.clean, al)).astype(np.uint8)
+        im = Image.fromarray(arr)
+    alpha = np.asarray(im)[:, :, 3] > 60
     if a.scan:
         print('size', im.size)
         for y0, y1 in bands(alpha, 1):

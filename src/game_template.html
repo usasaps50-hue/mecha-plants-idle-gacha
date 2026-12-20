@@ -176,7 +176,10 @@ const grade=u=>{const s=u.iv.atk+u.iv.spd+u.iv.crt;return s>=255?'SS':s>=210?'S'
 const MAXLV=30,REACH=CW*6,FRZ_T=1;// REACH＝チョンパーの射程（6マス）
 // 場所：30ウェーブでクリア。初めてクリアすると次の場所が解放されてそこへ移る。それ以外は、場所を変えるまでウェーブ1に戻って繰り返す
 // hp/dm/sp/rw＝敵のHP・家へのダメージ・速さ・コインの倍率、mix＝強い敵が混ざる度合い（ウェーブに足す）
-const MAXW=30,MAPS=[{k:'grass',n:'草原',e:'🌿',hp:1,dm:1,sp:1,rw:1,mix:0,c:['#6fcf4a','#86e05f'],side:'#ffcf8a'},{k:'jungle',n:'ジャングル',e:'🌴',hp:3.5,dm:1.5,sp:1.15,rw:4,mix:10,c:['#2f8a3e','#3d9c48'],side:'#c9a66b'}],mapOf=()=>MAPS.find(m=>m.k===G.map)||MAPS[0];
+const MAXW=30,MAPS=[{k:'grass',n:'草原',e:'🌿',hp:1,dm:1,sp:1,rw:1,mix:0,lv0:1,c:['#6fcf4a','#86e05f'],side:'#ffcf8a'},{k:'jungle',n:'ジャングル',e:'🌴',hp:8,dm:2.5,sp:1.2,rw:8,mix:12,lv0:16,c:['#2f8a3e','#3d9c48'],side:'#c9a66b'}],mapOf=()=>MAPS.find(m=>m.k===G.map)||MAPS[0];
+// 敵のレベル（最大30）。草原はウェーブに合わせて1〜15、ジャングルは16〜30。レベルが高いほどHP・攻撃・速さが上がる
+const ZMAXLV=30,zBaseLv=()=>Math.min(ZMAXLV,mapOf().lv0+Math.ceil(G.stage/2)-1),zHpM=lv=>1+.15*(lv-1),zDmM=lv=>1+.05*(lv-1),zSpM=lv=>1+.006*(lv-1);
+const lvCol=lv=>lv>=30?'#c34dff':lv>=25?'#e0303a':lv>=19?'#ff7a1a':lv>=12?'#e0a800':lv>=6?'#3bb53b':'#4a9be8';
 const tierOf=v=>v>=93?4:v>=76?3:v>=56?2:v>=31?1:0;
 const SPR={};
 //__SPRITES__
@@ -239,8 +242,8 @@ function floatT(x,y,t,col='#ffb300',sz=20){if(B.fl.length<50)B.fl.push({x,y,t,l:
 function spawn(){const M=mapOf(),s=G.stage+M.mix,boss=G.stage%5===0&&B.spawned===KPS-1;let ty='norm';
  if(boss)ty='boss';else{// 出やすさ（重み）。ステージが進むと強い敵が混ざる
   const E=[['norm',1],['dash',.4],['cricket',s>=2?.3:0],['tank',.2+Math.min(.5,s*.015)],['spider',s>=3?.3:0],['pill',s>=4?.25:0],['cannon',s>=6?Math.min(.35,(s-5)*.05):0]];ty=E[wp(E.map(e=>e[1]))][0]}
- const z=Z[ty],hp=z.hp*M.hp;// HPはウェーブで増えない（作者の指示）。場所ごとの倍率だけ
- B.zs.push({ty,r:Math.floor(RND()*ROWS),x:W+30,hp,max:hp,frz:0,frozen:0,flash:0,ph:RND()*6,spm:(1+Math.min(.5,G.stage*.01))*M.sp,ha:0,at:0,aa:0,pd:0});B.spawned++;
+ const lv=Math.min(ZMAXLV,zBaseLv()+(boss?2:RND()<.3?1:0)),z=Z[ty],hp=z.hp*M.hp*zHpM(lv);// HPは敵のレベルで決まる（レベルは画面に表示）
+ B.zs.push({ty,lv,dmm:M.dm*zDmM(lv),r:Math.floor(RND()*ROWS),x:W+30,hp,max:hp,frz:0,frozen:0,flash:0,ph:RND()*6,spm:(1+Math.min(.5,G.stage*.01))*M.sp*zSpM(lv),ha:0,at:0,aa:0,pd:0});B.spawned++;
  if(boss){B.banner=2;B.msg='⚠️ 女王アリ出現！'}}
 function retreat(){G.stage=Math.max(1,G.stage-1);G.kills=0;B.spawned=0;B.zs=[];B.bs=[];B.fx=[];G.home=100;B.spT=2;B.banner=2.5;B.msg='撤退… WAVE '+G.stage+' で鍛え直し';save()}
 function fire(u,r,st,si=0,px=X0-14){const R=RNG[u.k],py=cy(r)-8-(u.k==='twin'?(si?10:2):0),crit=RND()<st.cr,d=st.d*(crit?2.5:1);
@@ -300,9 +303,9 @@ function update(dt){
    z.aa=Math.max(0,(z.aa||0)-dt*mv);z.at-=dt*mv;
    if(z.at<=0&&!z.pd){z.at=d.ai;z.aa=ZATK;z.pd=1}
    if(z.pd&&z.aa<=ZATK*.4&&z.hp>0){z.pd=0;
-    if(d.rng){const h=d.s*1.7,mx=z.x-h*.43,my=cy(z.r)+30-h*.5;B.bs.push({k:'eb',x:mx,y:my,d:Math.round(d.hd*mapOf().dm)});burst(mx,my,'#fb4',10);burst(mx,my,'#999',6);snd(60,.18,'sawtooth')}
-    else{const hd=Math.round(d.hd*mapOf().dm);G.home-=hd;burst(X0,cy(z.r)-6,'#f44',8);floatT(X0+22,cy(z.r)-34,'-'+hd,'#f33',18);snd(z.ty==='boss'?70:110,.08,'sawtooth')}}}
-  if(d.lay&&z.hp>0){z.lt=(z.lt==null?d.lay:z.lt)-dt*mv;if(z.lt<=0){z.lt=d.lay;if(B.zs.filter(q=>q.ty==='mini').length<6){const r=Math.max(0,Math.min(ROWS-1,z.r+ri(-1,1)));B.zs.push({ty:'mini',r,x:z.x-10,hp:Z.mini.hp,max:Z.mini.hp,frz:0,frozen:0,flash:0,ph:RND()*6,spm:1,ha:0,at:0,aa:0,pd:0,nk:1});burst(z.x-10,cy(r),'#fff',8);floatT(z.x,cy(z.r)-70,'産卵!','#c9f',18)}}}}
+    if(d.rng){const h=d.s*1.7,mx=z.x-h*.43,my=cy(z.r)+30-h*.5;B.bs.push({k:'eb',x:mx,y:my,d:Math.round(d.hd*(z.dmm||1))});burst(mx,my,'#fb4',10);burst(mx,my,'#999',6);snd(60,.18,'sawtooth')}
+    else{const hd=Math.round(d.hd*(z.dmm||1));G.home-=hd;burst(X0,cy(z.r)-6,'#f44',8);floatT(X0+22,cy(z.r)-34,'-'+hd,'#f33',18);snd(z.ty==='boss'?70:110,.08,'sawtooth')}}}
+  if(d.lay&&z.hp>0){z.lt=(z.lt==null?d.lay:z.lt)-dt*mv;if(z.lt<=0){z.lt=d.lay;if(B.zs.filter(q=>q.ty==='mini').length<6){const r=Math.max(0,Math.min(ROWS-1,z.r+ri(-1,1)));const mh=Z.mini.hp*mapOf().hp*zHpM(z.lv||1);B.zs.push({ty:'mini',lv:z.lv,dmm:z.dmm,r,x:z.x-10,hp:mh,max:mh,frz:0,frozen:0,flash:0,ph:RND()*6,spm:1,ha:0,at:0,aa:0,pd:0,nk:1});burst(z.x-10,cy(r),'#fff',8);floatT(z.x,cy(z.r)-70,'産卵!','#c9f',18)}}}}
  for(const z of B.zs)if(z.hp<=0&&!z.dead){z.dead=true;if(!z.nk)G.kills++;const c=Math.round(Z[z.ty].rw*6*Math.pow(1.12,G.stage-1)*mapOf().rw);G.coins+=c;B.earn+=c;
   if(B.fx.length<60)B.fx.push({k:'zdie',ty:z.ty,x:z.x,y:cy(z.r),l:.6});
   burst(z.x,cy(z.r),['#7f7','#fd5','#f6a','#6cf'][Math.floor(RND()*4)],16);floatT(z.x,cy(z.r)-30,'+💰'+fmt(c),'#ffb300')}
@@ -376,7 +379,7 @@ function draw(){
   if(z.frz>0&&z.frozen<=0){ctx.fillStyle=`rgba(120,220,255,${z.frz/260})`;ctx.beginPath();ctx.arc(z.x,y,d.s*.55,0,7);ctx.fill()}
   if(z.frozen>0){const s2=d.s*.62;ctx.fillStyle='rgba(170,235,255,.55)';ctx.strokeStyle='#e8fbff';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(z.x-s2,y-s2,s2*2,s2*2,10);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(z.x-s2+6,y-s2+6,6,s2);emD('❄️',z.x+s2-8,y-s2+8,18)}
   if(!zs){if(z.ty==='tank')emD('🛡️',z.x-24,y+12,22);if(z.ty==='boss')emD('👑',z.x,y-d.s*.55,34)}
-  {const by=cy(z.r)-(z.ty==='boss'?62:42),bw=z.ty==='boss'?70:40;hpbar(z.x,by,bw,z.hp/z.max);if(z.frz>0||z.frozen>0){ctx.fillStyle='#0006';ctx.fillRect(z.x-bw/2,by+6,bw,4);ctx.fillStyle=z.frozen>0?'#fff':'#3ad1ff';ctx.fillRect(z.x-bw/2,by+6,bw*(z.frozen>0?z.frozen/FRZ_T:z.frz/100),4)}}}
+  {const by=cy(z.r)-(z.ty==='boss'?62:42),bw=z.ty==='boss'?70:40;hpbar(z.x,by,bw,z.hp/z.max);if(z.lv){const t='Lv'+z.lv;ctx.font='bold 11px sans-serif';const tw=ctx.measureText(t).width+6,tx=z.x-bw/2-tw-2;ctx.fillStyle=lvCol(z.lv);ctx.beginPath();ctx.roundRect(tx,by-4,tw,13,4);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,tx+tw/2,by+2.5)}if(z.frz>0||z.frozen>0){ctx.fillStyle='#0006';ctx.fillRect(z.x-bw/2,by+6,bw,4);ctx.fillStyle=z.frozen>0?'#fff':'#3ad1ff';ctx.fillRect(z.x-bw/2,by+6,bw*(z.frozen>0?z.frozen/FRZ_T:z.frz/100),4)}}}
  for(const b of B.bs){if(b.k==='orb'){drawOrb(b);continue}
   if(b.k==='eb'){const P=PRI.cannonball;if(P&&P.i.complete){const k=1.5;ctx.drawImage(P.i,b.x-P.h*k/2,b.y-P.h*k/2,P.w*k,P.h*k)}else{ctx.fillStyle='#222';ctx.beginPath();ctx.arc(b.x,b.y,11,0,7);ctx.fill()}continue}
   if(b.k==='needle'){const al=Math.min(1,b.l*4);ctx.save();ctx.globalAlpha=al;ctx.translate(b.x,b.y);ctx.rotate(b.a);
@@ -409,7 +412,7 @@ function updUI(){const M=mapOf(),k=G.coins+'|'+G.stage+'|'+G.kills+'|'+Math.roun
  const ce=$('coins');ce.textContent='💰 '+fmt(G.coins);if(G.coins>lastC){ce.classList.remove('pop');void ce.offsetWidth;ce.classList.add('pop')}lastC=G.coins;
  $('rate').textContent='+'+fmt(G.rate)+' / 秒';
  $('stg').textContent='WAVE '+G.stage+' / '+MAXW+(G.stage%5===0?' 👑':'');$('best').textContent='クリア '+G.ms[G.map].clr+'回';$('mapb').textContent=M.e+' '+M.n+' ▼';
- $('kl').textContent='撃破 '+G.kills+' / '+KPS+(G.stage===MAXW?'　最終ウェーブ！':G.stage%5===0?'　ボス戦！':'　ボスまで '+(5-G.stage%5));$('kbar').style.width=G.kills/KPS*100+'%';
+ $('kl').textContent='敵Lv'+zBaseLv()+'　撃破 '+G.kills+' / '+KPS+(G.stage===MAXW?'　最終ウェーブ！':G.stage%5===0?'　ボス戦！':'　ボスまで '+(5-G.stage%5));$('kbar').style.width=G.kills/KPS*100+'%';
  const f=$('fill');f.style.width=Math.max(0,G.home)+'%';f.style.background=G.home>50?'#3bb53b':G.home>25?'#e0a800':'#d22';
  $('hpt').textContent='ホームHP '+Math.max(0,Math.round(G.home))+' / 100';
  $('gbd').classList.toggle('on',G.coins>=C1&&TAB!=='gacha');$('ubd').textContent=G.units.length;
@@ -461,7 +464,7 @@ function pickLane(i,id){const j=laneOf(id);if(j!==i){if(j>=0)G.eq[j]=G.eq[i];G.e
 // --- シート ---
 function vSheet(){if(SH.t==='map')return sMap();if(SH.t==='lane')return sLane();if(SH.t==='unit')return sUnit();if(SH.t==='bulk')return sBulk();return ''}
 function sMap(){return `<div class=shd><h3>🗺️ 行く場所</h3><button class=x onclick="closeSh()">✕</button></div><p class=mu>30ウェーブまで行くとクリア。場所を変えるまで、ウェーブ1に戻ってずっと繰り返します。</p>
- ${MAPS.map((m,i)=>{const d=G.ms[m.k],on=G.unl[m.k],cur=m.k===G.map;return on?`<button class="row ${cur?'cur':''}" onclick="goMap('${m.k}')"><span style="font-size:30px">${m.e}</span><span class=mid><span class=nm>${m.n}${cur?' <span class=tg>いまここ</span>':''}</span>クリア ${d.clr}回 ・ いまウェーブ ${cur?G.stage:d.stage}<br><span class=mu>${m.hp>1?`敵のHP×${m.hp}・攻撃×${m.dm}・コイン×${m.rw}`:'ふつうの強さ'}</span></span></button>`:`<div class=row style="opacity:.55"><span style="font-size:30px">🔒</span><span class=mid><span class=nm>${m.n}</span>${MAPS[i-1].n}を30ウェーブクリアで解放</span></div>`}).join('')}`}
+ ${MAPS.map((m,i)=>{const d=G.ms[m.k],on=G.unl[m.k],cur=m.k===G.map;return on?`<button class="row ${cur?'cur':''}" onclick="goMap('${m.k}')"><span style="font-size:30px">${m.e}</span><span class=mid><span class=nm>${m.n}${cur?' <span class=tg>いまここ</span>':''}</span>クリア ${d.clr}回 ・ いまウェーブ ${cur?G.stage:d.stage}<br><span class=mu>敵Lv ${m.lv0}〜${m.lv0+14}${m.hp>1?`・HP×${m.hp}・攻撃×${m.dm}・コイン×${m.rw}`:''}</span></span></button>`:`<div class=row style="opacity:.55"><span style="font-size:30px">🔒</span><span class=mid><span class=nm>${m.n}</span>${MAPS[i-1].n}を30ウェーブクリアで解放</span></div>`}).join('')}`}
 function goMap(k){if(G.unl[k]&&k!==G.map){switchMap(k);toast(mapOf().n+' へ移動しました')}SH=null;render()}
 // 置くキャラを選ぶ画面：アイコンの並び（4〜5個／行）。種類でしぼりこみ。ほかのマスに置いてあるキャラは後ろへ
 let LTYPE='all',LHIDE=1;

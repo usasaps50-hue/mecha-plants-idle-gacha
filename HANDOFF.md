@@ -5,18 +5,13 @@
 ## 0. GitHub と Mac の関係（まずここ）
 
 GitHub リポジトリ：`usasaps50-hue/mecha-plants-idle-gacha`（公開）。**ここが正本**。
+Mac の `守る` フォルダにあったファイルは全部ここに入っている（`game_template.html` だけはこちらのほうが新しい）。
+Mac の `守る` フォルダは古いので、続きはこのリポジトリを clone してやること。
 
-入っているもの：
 - `メカ植物 vs ミームゾンビ 放置ガチャ.html`：完成品（`python3 src/build.py` で作る）
-- `src/game_template.html`、`src/build.py`
-- `src/sprites_base.js`、`src/sprites_new.js`：作者が送ってくれた完成品HTMLから取り出した画像データ
-
-**まだ Mac にしかないもの**（必要になったら Mac から追加して push）：
-- `src/tools/slice_sheet.py`（スプライトの切り出し道具）
-- `src/art/`（ChatGPTで作った元画像）
-
-Mac の `守る` フォルダは古い。続きは、このリポジトリを clone してやること。
-`build.py` はクラウドで作り直したもの（Mac の元の build.py と同じ働き）。
+- `src/game_template.html`：ゲーム本体（敵が家を攻撃する版）
+- `src/build.py`、`src/sprites_base.js`、`src/sprites_new.js`、`src/tools/slice_sheet.py`
+- `src/art/`：bomb / chomp / ice / twin の元画像（1536×1024、背景透明）
 
 ## 0.5 今回の変更（2026-12-20、クラウドのセッション）
 
@@ -123,7 +118,9 @@ python3 src/build.py
   - キー：`z_norm`（普通）、`z_dash`（速い）、`z_tank`（硬い）、`z_boss`（ボス）
   - 右向きの絵なら `flip:1` を付ける
   - 表示の高さは `Z[ty].s × 1.7`。足元を `cy(r)+30` に合わせる
-  - `slice_sheet.py` は植物用（4×2）なので、3行を切り出して ZSPR に書き出すように直す必要がある
+  - 登録は `slice_sheet.py --enemy`（3行を切り出して ZSPR に書き出す。右向きの絵なら `--flip`）：
+    `python3 src/tools/slice_sheet.py src/art/z_norm.webp z_norm --enemy --rows 0,340,680 --cellh 340`
+    行の位置は先に `--scan` で調べる。chomp の絵で試して、歩き・攻撃・やられが正しく出ることを確認済み
 
 ## 6. 次にやること：敵キャラの絵
 

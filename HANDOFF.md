@@ -4,21 +4,19 @@
 
 ## 0. GitHub と Mac の関係（まずここ）
 
-GitHub リポジトリ：`usasaps50-hue/mecha-plants-idle-gacha`（公開）
+GitHub リポジトリ：`usasaps50-hue/mecha-plants-idle-gacha`（公開）。**ここが正本**。
 
-いま GitHub に入っているのは、クラウドのセッションにあったファイルだけ：
-- `src/game_template.html`（敵が家を攻撃する変更を入れた最新版）
-- `HANDOFF.md`、`README.md`
+入っているもの：
+- `メカ植物 vs ミームゾンビ 放置ガチャ.html`：完成品（`python3 src/build.py` で作る）
+- `src/game_template.html`、`src/build.py`
+- `src/sprites_base.js`、`src/sprites_new.js`：作者が送ってくれた完成品HTMLから取り出した画像データ
 
-**まだ Mac にしかないもの**（Mac から追加して push する）：
-- `src/build.py`、`src/sprites_base.js`、`src/sprites_new.js`、`src/tools/slice_sheet.py`、`src/art/`
+**まだ Mac にしかないもの**（必要になったら Mac から追加して push）：
+- `src/tools/slice_sheet.py`（スプライトの切り出し道具）
+- `src/art/`（ChatGPTで作った元画像）
 
-Mac に戻ったらやること：
-1. `守る` フォルダで `git init` → このリポジトリを remote にして `git pull origin main`
-   （または、このリポジトリを clone して、Mac の上のファイルをコピーする）
-2. **`src/game_template.html` は GitHub のほうが新しい**。Mac の古いほうで上書きしないこと
-3. 上の「Mac にしかないもの」を追加してコミット・push
-4. `python3 src/build.py` で完成品を作る（完成品の HTML もコミットしてよい）
+Mac の `守る` フォルダは古い。続きは、このリポジトリを clone してやること。
+`build.py` はクラウドで作り直したもの（Mac の元の build.py と同じ働き）。
 
 ## 0.5 今回の変更（2026-12-20、クラウドのセッション）
 

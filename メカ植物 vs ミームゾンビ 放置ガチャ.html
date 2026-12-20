@@ -75,6 +75,12 @@ canvas{display:block;width:100%;height:auto;border:4px solid var(--edge);border-
 .slot.em{border-style:dashed;opacity:.75;justify-content:center;align-items:center;min-height:64px;font-size:13px}
 .lvb{font-size:12px;padding:5px 4px;border:2px solid var(--edge);border-radius:8px;background:#7ee08a;color:#123;cursor:pointer;width:100%}.lvb:disabled{filter:grayscale(.9);opacity:.5}
 .lvb.mx{background:#ddd}
+.srow{display:flex;gap:6px;align-items:center;margin:4px 0}.srow select{font:inherit;font-size:13px;padding:6px;border:2px solid var(--edge);border-radius:10px;background:var(--btn2);color:inherit}.srow .chip{flex:1}
+.pcur{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:6px 0;border:2px dashed var(--edge);border-radius:12px;font-size:13px}.pcur .ico{margin:0}
+.chips.tch{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}.tch .chip{flex:none}
+.pkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;margin:6px 0}
+.pk{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:14px 2px 6px;background:#fff8dc;color:#3a2a14;border:3px solid #9b8460;border-radius:12px;cursor:pointer;font-size:11px;line-height:1.25;min-width:0}
+.pk:active{transform:translateY(2px)}.pk b{font-size:13px}.pk .pn{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}.pk .pl{font-size:10px;opacity:.8}.pk .cb{font-size:9px;padding:0 3px}
 .ln{width:32px;height:32px;border-radius:50%;background:#7a4a1a;color:#fff;display:grid;place-items:center;flex:none;font-size:15px}
 .mid{flex:1;min-width:0;line-height:1.4}
 .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
@@ -95,7 +101,7 @@ canvas{display:block;width:100%;height:auto;border:4px solid var(--edge);border-
 /* シート */
 #sheet{position:fixed;inset:0;z-index:40;display:none;background:#0007;align-items:flex-end;justify-content:center}
 #sheet.on{display:flex}
-#sbox{width:100%;max-width:640px;max-height:84vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--panel);border:3px solid var(--edge);border-bottom:0;border-radius:18px 18px 0 0;padding:0 12px calc(16px + env(safe-area-inset-bottom,0px));animation:up .16s ease-out}
+#sbox{width:100%;max-width:640px;max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--panel);border:3px solid var(--edge);border-bottom:0;border-radius:18px 18px 0 0;padding:0 12px calc(16px + env(safe-area-inset-bottom,0px));animation:up .16s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .shd{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:var(--panel);padding:10px 0 6px;z-index:2;border-bottom:2px solid #0001}.shd h3{flex:1;margin:0;font-size:17px}
 .x{width:42px;height:42px;border-radius:50%;border:3px solid var(--edge);background:var(--btn2);font-size:18px;cursor:pointer;flex:none}
@@ -457,9 +463,17 @@ function vSheet(){if(SH.t==='map')return sMap();if(SH.t==='lane')return sLane();
 function sMap(){return `<div class=shd><h3>🗺️ 行く場所</h3><button class=x onclick="closeSh()">✕</button></div><p class=mu>30ウェーブまで行くとクリア。場所を変えるまで、ウェーブ1に戻ってずっと繰り返します。</p>
  ${MAPS.map((m,i)=>{const d=G.ms[m.k],on=G.unl[m.k],cur=m.k===G.map;return on?`<button class="row ${cur?'cur':''}" onclick="goMap('${m.k}')"><span style="font-size:30px">${m.e}</span><span class=mid><span class=nm>${m.n}${cur?' <span class=tg>いまここ</span>':''}</span>クリア ${d.clr}回 ・ いまウェーブ ${cur?G.stage:d.stage}<br><span class=mu>${m.hp>1?`敵のHP×${m.hp}・攻撃×${m.dm}・コイン×${m.rw}`:'ふつうの強さ'}</span></span></button>`:`<div class=row style="opacity:.55"><span style="font-size:30px">🔒</span><span class=mid><span class=nm>${m.n}</span>${MAPS[i-1].n}を30ウェーブクリアで解放</span></div>`}).join('')}`}
 function goMap(k){if(G.unl[k]&&k!==G.map){switchMap(k);toast(mapOf().n+' へ移動しました')}SH=null;render()}
-function sLane(){const r=SH.r,nm=slotName(r),cur=U(G.eq[r]),cp=cur?pw(cur):0,L=[...G.units].sort(SORTS[LSORT][1]);
- return `<div class=shd><h3>${nm} に置くキャラ</h3>${cur?`<button class=mb onclick="unEq(${r});SH=null;render()">外す</button>`:''}<button class=x onclick="closeSh()">✕</button></div>${sortChips(LSORT,'LSORT')}
- ${L.map(u=>{const p=pw(u),j=laneOf(u.id),df=p-cp;return `<button class="row bc${u.col} ${cur&&cur.id===u.id?'cur':''}" onclick="pickLane(${r},${u.id})">${icoHTML(u.k,44,u.col)}<span class=mid><span class=nm>${T[u.k].n}</span>${badges(u)}${j>=0?` <span class=tg>${j===r?'ここに配置中':slotShort(j)+'から移動'}</span>`:''}</span><span class=pw>⚔️${fmt(p)}<br>${cur&&cur.id!==u.id?(df>0?`<span class=up>▲${fmt(df)}</span>`:df<0?`<span class=dn>▼${fmt(-df)}</span>`:''):''}</span></button>`}).join('')}`}
+// 置くキャラを選ぶ画面：アイコンの並び（4〜5個／行）。種類でしぼりこみ。ほかのマスに置いてあるキャラは後ろへ
+let LTYPE='all',LHIDE=1;
+function sLane(){const r=SH.r,nm=slotName(r),cur=U(G.eq[r]),cp=cur?pw(cur):0,ks=Object.keys(T).filter(k=>G.units.some(u=>u.k===k));if(LTYPE!=='all'&&!ks.includes(LTYPE))LTYPE='all';
+ let L=G.units.filter(u=>(LTYPE==='all'||u.k===LTYPE)&&(!cur||u.id!==cur.id)).sort(SORTS[LSORT][1]);const nOther=L.filter(u=>laneOf(u.id)>=0).length;
+ if(LHIDE)L=L.filter(u=>laneOf(u.id)<0);
+ return `<div class=shd><h3>${nm} に置く</h3><button class=x onclick="closeSh()">✕</button></div>
+ <div class=pcur>${cur?`${icoHTML(cur.k,44,cur.col)}<span class=mid><span class=nm>いま：${T[cur.k].n}</span>Lv${cur.lv} ⚔️${fmt(cp)}</span><button class=mb onclick="unEq(${r});SH=null;render()">外す</button>`:`<span class=mid>いまは空きです。下からタップすると置きます。</span>`}</div>
+ <div class="chips tch"><button class="chip ${LTYPE==='all'?'on':''}" onclick="LTYPE='all';render()">すべて</button>${ks.map(k=>`<button class="chip ${LTYPE===k?'on':''}" onclick="LTYPE='${k}';render()">${T[k].e} ${G.units.filter(u=>u.k===k).length}</button>`).join('')}</div>
+ <div class=srow><select onchange="LSORT=this.value;render()">${Object.entries(SORTS).map(([k,[n]])=>`<option value="${k}" ${LSORT===k?'selected':''}>${n}順</option>`).join('')}</select>${nOther?`<button class="chip ${LHIDE?'':'on'}" onclick="LHIDE=${LHIDE?0:1};render()">${LHIDE?'置いてあるキャラも見る':'置いてあるキャラをかくす'}（${nOther}）</button>`:''}</div>
+ ${L.length?`<div class=pkg>${L.map(u=>{const p=pw(u),j=laneOf(u.id),df=p-cp;return `<button class="pk bc${u.col}" onclick="pickLane(${r},${u.id})">${j>=0?`<span class=eqm>${slotShort(j)}</span>`:''}${icoHTML(u.k,48,u.col)}<span class=pn>${T[u.k].n.replace(/^.*・/,'')}</span><span class=pl>Lv${u.lv} <span class="cb c${u.col}">${COL[u.col].n.slice(0,2)}</span></span><b>⚔️${fmt(p)}</b>${cur?(df>0?`<span class=up>▲${fmt(df)}</span>`:df<0?`<span class=dn>▼${fmt(-df)}</span>`:'<span class=pl>同じ</span>'):''}</button>`}).join('')}</div>`:`<p class=mu>置けるキャラがいません。${LTYPE!=='all'?'「すべて」を押すか、':''}ガチャでキャラを増やそう。</p>`}
+ <p class=mu>${two()?'ほかのマスのキャラを選ぶと、入れかわります。':''}</p>`}
 function sUnit(){const u=U(SH.id);if(!u){SH=null;return ''}const t=T[u.k],s=stat(u),c=lvCost(u),j=laneOf(u.id);
  return `<div class=shd><h3>${t.n}</h3><button class=x onclick="closeSh()">✕</button></div>
  <div class=who style="margin:8px 0">${icoHTML(u.k,96,u.col,1)}<div><span class="rb r${t.rar}">${RAR[t.rar]}</span>${badges(u)}<div style="font-size:20px">⚔️${fmt(pw(u))}</div><span class=mu>${t.desc}</span></div></div>

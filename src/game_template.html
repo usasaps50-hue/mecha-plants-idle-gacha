@@ -202,7 +202,7 @@ function floatT(x,y,t,col='#ffb300',sz=20){if(B.fl.length<50)B.fl.push({x,y,t,l:
 function spawn(){const s=G.stage,boss=s%5===0&&B.spawned===KPS-1;let ty='norm';
  if(boss)ty='boss';else{// 出やすさ（重み）。ステージが進むと強い敵が混ざる
   const E=[['norm',1],['dash',.4],['tank',.2+Math.min(.5,s*.015)],['spider',s>=3?.3:0],['pill',s>=4?.25:0],['cannon',s>=6?Math.min(.35,(s-5)*.05):0]];ty=E[wp(E.map(e=>e[1]))][0]}
- const z=Z[ty],hp=z.hp*Math.pow(1.15,s-1);
+ const z=Z[ty],hp=z.hp;// HPは固定（ステージで増えない。作者の指示）
  B.zs.push({ty,r:Math.floor(RND()*ROWS),x:W+30,hp,max:hp,frz:0,frozen:0,flash:0,ph:RND()*6,spm:1+Math.min(.5,s*.01),ha:0,at:0,aa:0,pd:0});B.spawned++;
  if(boss){B.banner=2;B.msg='⚠️ ボスゾンビ出現！'}}
 function retreat(){G.stage=Math.max(1,G.stage-1);G.kills=0;B.spawned=0;B.zs=[];B.bs=[];B.fx=[];G.home=100;B.spT=2;B.banner=2.5;B.msg='撤退… ステージ '+G.stage+' で鍛え直し';save()}

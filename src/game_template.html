@@ -146,8 +146,9 @@ const T={
  bomb:{n:'ボム・チェリー',e:'🍒',spr:'bomb',rar:3,desc:'迫撃弾で範囲ダメージ'}};
 const RNG={tanpopo:{iv:1.8,d:24,col:'#ffe14a',home:1},pea:{iv:1.4,d:25,sp:340,col:'#c5f'},wall:{iv:2.2,d:22,sp:300,col:'#6e4',split:6},ice:{iv:1.4,d:16,sp:340,col:'#7df',frz:25},twin:{iv:1.5,d:22,sp:360,col:'#c5f',dbl:1,shots:[.25,.06]},chomp:{iv:2.2,d:120,col:'#fa3',bite:1,shots:[.07]},bomb:{iv:5,d:95,col:'#f93',aoe:1}};
 // 敵：hd＝家への1撃のダメージ、ai＝攻撃の間隔（秒）、spr＝敵スプライトのキー（ZSPR）、rng＝遠距離（家からこれだけ離れて止まり、弾を撃つ）
-// norm＝アリ、tank＝装甲アリ、cannon＝大砲装甲アリ（ステージ6から）、spider＝クモ（3から）、pill＝ダンゴムシ（4から。roll＝転がっている間はダメージ30%）
-const Z={norm:{hp:100,sp:16,e:'🐜',hd:4,ai:1,s:52,rw:1,spr:'z_ant'},dash:{hp:60,sp:34,e:'🤪',hd:3,ai:.7,s:46,rw:1,spr:'z_dash'},tank:{hp:420,sp:9,e:'🐜',hd:8,ai:1.4,s:62,rw:3,spr:'z_ant_armor'},cannon:{hp:700,sp:8,e:'🐜',hd:12,ai:2.4,s:70,rw:5,spr:'z_ant_cannon',rng:250},spider:{hp:220,sp:14,e:'🕷️',hd:6,ai:1.1,s:58,rw:2,spr:'z_spider'},pill:{hp:300,sp:24,e:'🪲',hd:6,ai:1.2,s:56,rw:3,spr:'z_pill',roll:1},boss:{hp:2600,sp:7,e:'🧟',hd:20,ai:1.5,s:92,rw:10,spr:'z_boss'}};
+// hop＝跳ねて進む（1回の秒数）、jh＝跳ぶ高さ、air＝空中は弾が当たらない、lay＝小さいアリ（mini）を産む間隔。miniは撃破数に数えない
+// dash＝バッタ、cricket＝コオロギ（2から）、boss＝女王アリ、norm＝アリ、tank＝装甲アリ、cannon＝大砲装甲アリ（ステージ6から）、spider＝クモ（3から）、pill＝ダンゴムシ（4から。roll＝転がっている間はダメージ30%）
+const Z={norm:{hp:100,sp:16,e:'🐜',hd:4,ai:1,s:52,rw:1,spr:'z_ant'},dash:{hp:60,sp:34,e:'🦗',hd:3,ai:.7,s:50,rw:1,spr:'z_hopper',hop:.9,jh:34,air:1},cricket:{hp:160,sp:20,e:'🦗',hd:5,ai:.9,s:46,rw:2,spr:'z_cricket',hop:.45,jh:10},mini:{hp:40,sp:20,e:'🐜',hd:2,ai:1,s:36,rw:.3,spr:'z_ant'},tank:{hp:420,sp:9,e:'🐜',hd:8,ai:1.4,s:62,rw:3,spr:'z_ant_armor'},cannon:{hp:700,sp:8,e:'🐜',hd:12,ai:2.4,s:70,rw:5,spr:'z_ant_cannon',rng:250},spider:{hp:220,sp:14,e:'🕷️',hd:6,ai:1.1,s:58,rw:2,spr:'z_spider'},pill:{hp:300,sp:24,e:'🪲',hd:6,ai:1.2,s:56,rw:3,spr:'z_pill',roll:1},boss:{hp:2600,sp:7,e:'🐜',hd:20,ai:1.5,s:96,rw:10,spr:'z_queen',lay:3.5}};
 const HX=z=>X0+12+Z[z.ty].s*.35+(Z[z.ty].rng||0),ZATK=.5,EBS=420;
 const RAR=['N','R','SR','SSR'],RARW=[55,30,12,3];
 const COL=[{n:'ノーマル',m:1,c:'#b9a27a'},{n:'シルバー',m:1.4,c:'#dfe7ef'},{n:'ゴールド',m:1.9,c:'#ffd24a'},{n:'ダイヤ',m:2.6,c:'#7ff3ff'},{n:'虹色',m:3.6,c:'rainbow'}],COLW=[50,28,14,6,2];
@@ -201,10 +202,10 @@ function burst(x,y,col,n=14){if(B.ps.length>260)n=Math.min(n,3);for(let i=0;i<n;
 function floatT(x,y,t,col='#ffb300',sz=20){if(B.fl.length<50)B.fl.push({x,y,t,l:1,col,sz})}
 function spawn(){const s=G.stage,boss=s%5===0&&B.spawned===KPS-1;let ty='norm';
  if(boss)ty='boss';else{// 出やすさ（重み）。ステージが進むと強い敵が混ざる
-  const E=[['norm',1],['dash',.4],['tank',.2+Math.min(.5,s*.015)],['spider',s>=3?.3:0],['pill',s>=4?.25:0],['cannon',s>=6?Math.min(.35,(s-5)*.05):0]];ty=E[wp(E.map(e=>e[1]))][0]}
+  const E=[['norm',1],['dash',.4],['cricket',s>=2?.3:0],['tank',.2+Math.min(.5,s*.015)],['spider',s>=3?.3:0],['pill',s>=4?.25:0],['cannon',s>=6?Math.min(.35,(s-5)*.05):0]];ty=E[wp(E.map(e=>e[1]))][0]}
  const z=Z[ty],hp=z.hp;// HPは固定（ステージで増えない。作者の指示）
  B.zs.push({ty,r:Math.floor(RND()*ROWS),x:W+30,hp,max:hp,frz:0,frozen:0,flash:0,ph:RND()*6,spm:1+Math.min(.5,s*.01),ha:0,at:0,aa:0,pd:0});B.spawned++;
- if(boss){B.banner=2;B.msg='⚠️ ボスゾンビ出現！'}}
+ if(boss){B.banner=2;B.msg='⚠️ 女王アリ出現！'}}
 function retreat(){G.stage=Math.max(1,G.stage-1);G.kills=0;B.spawned=0;B.zs=[];B.bs=[];B.fx=[];G.home=100;B.spT=2;B.banner=2.5;B.msg='撤退… ステージ '+G.stage+' で鍛え直し';save()}
 function fire(u,r,st,si=0){const R=RNG[u.k],px=X0-14,py=cy(r)-8-(u.k==='twin'?(si?10:2):0),crit=RND()<st.cr,d=st.d*(crit?2.5:1);
  if(R.bite){let z=null;for(const q of B.zs)if(q.r===r&&q.x-X0<=REACH+20&&q.hp>0&&(!z||q.x<z.x))z=q;
@@ -219,7 +220,7 @@ function fire(u,r,st,si=0){const R=RNG[u.k],px=X0-14,py=cy(r)-8-(u.k==='twin'?(s
  B.bs.push({...o,x:px+24,x0:px+24,rot:0});burst(px+30,py,R.col,5)}
 function spikes(x,y,b,first){const n=6,a0=RND()*Math.PI;for(let i=0;i<n;i++){const a=a0+i*Math.PI*2/n;B.bs.push({k:'needle',x,y,vx:Math.cos(a)*420,vy:Math.sin(a)*420,a,l:.42,d:b.d*.5,crit:b.crit,hits:new Set(first?[first]:[]),u:b.u})}
  burst(x,y,'#6e4',10);burst(x,y,'#cfa',6)}
-function hit(z,b){if(!isFinite(b.d))return;const rl=Z[z.ty].roll&&!z.ha?.3:1,m=(z.frozen>0?1.6:1+z.frz/200)*rl,dm=b.d*m;z.hp-=dm;z.flash=.15;
+function hit(z,b){if(!isFinite(b.d))return;if(z.inv){if(RND()<.25&&B.fl.length<40)floatT(z.x,cy(z.r)-40,'ミス','#eee',14);return}const rl=Z[z.ty].roll&&!z.ha?.3:1,m=(z.frozen>0?1.6:1+z.frz/200)*rl,dm=b.d*m;z.hp-=dm;z.flash=.15;
  if(rl<1&&RND()<.15&&B.fl.length<40)floatT(z.x,cy(z.r)-44,'カキン!','#9aa3b5',16);
  if(b.crit)floatT(z.x,cy(z.r)-30,'会心 '+fmt(dm),'#ff4f8b',24);else if(B.fl.length<36)B.fl.push({x:z.x+(RND()-.5)*30,y:cy(z.r)-20,t:fmt(dm),l:.6,col:rl<1?'#c8ccd6':m>1.2?'#bdf3ff':'#fff',sz:14});
  if(b.frz&&z.frozen<=0){z.frz=Math.min(100,z.frz+b.frz);if(z.frz>=100){z.frozen=FRZ_T;z.frz=0;floatT(z.x,cy(z.r)-50,'凍結！','#3ad1ff',22);burst(z.x,cy(z.r),'#dff8ff',14)}}}
@@ -241,14 +242,14 @@ function update(dt){
    if(q>=1){b.dead=true;B.zs.forEach(z=>{if(Math.hypot(z.x-b.tx,cy(z.r)-b.y0)<115)hit(z,b)});B.fx.push({k:'boom',x:b.x,y:b.y0,l:.5});burst(b.x,b.y0,'#f93',24);burst(b.x,b.y0,'#ff5',12);snd(90,.25,'sawtooth');floatT(b.x,b.y0-30,'BOOM!','#f33')}continue}
   if(b.k==='orb'){b.age+=dt;if(!b.tg||b.tg.dead||b.tg.hp<=0)b.tg=nearest(b.x,b.y);
    if(b.tg){const dx=b.tg.x-b.x,dy=cy(b.tg.r)-b.y,l=Math.hypot(dx,dy)||1,sp=300+b.age*520,k=Math.min(1,dt*(2+b.age*12));b.vx+=(dx/l*sp-b.vx)*k;b.vy+=(dy/l*sp-b.vy)*k;
-    if(l<26){hit(b.tg,b);burst(b.x,b.y,'#fff',4);burst(b.x,b.y,b.hue!=null?`hsl(${b.hue},100%,65%)`:b.c,6);b.dead=true}}
+    if(l<26&&!b.tg.inv){hit(b.tg,b);burst(b.x,b.y,'#fff',4);burst(b.x,b.y,b.hue!=null?`hsl(${b.hue},100%,65%)`:b.c,6);b.dead=true}}
    b.tr.push(b.x,b.y);if(b.tr.length>20)b.tr.splice(0,2);
    b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x>W+40||b.y<-40||b.y>H+40||b.age>5)b.dead=true;continue}
   if(b.k==='needle'){b.l-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
-   for(const z of B.zs){if(b.hits.has(z)||z.hp<=0)continue;if((z.x-b.x)**2+(cy(z.r)-b.y)**2<26*26){hit(z,b);b.hits.add(z);burst(b.x,b.y,'#9e6',4)}}
+   for(const z of B.zs){if(b.hits.has(z)||z.hp<=0||z.inv)continue;if((z.x-b.x)**2+(cy(z.r)-b.y)**2<26*26){hit(z,b);b.hits.add(z);burst(b.x,b.y,'#9e6',4)}}
    if(b.l<=0)b.dead=true;continue}
   b.x+=b.sp*dt;if(b.k==='wall'){b.rot+=dt*9;if(b.x-b.x0>600){b.dead=true;spikes(b.x,b.y,b,null);continue}}
-  for(const z of B.zs){if(z.r!==b.r||Math.abs(z.x-b.x)>28||(b.hits&&b.hits.has(z)))continue;
+  for(const z of B.zs){if(z.r!==b.r||z.inv||Math.abs(z.x-b.x)>28||(b.hits&&b.hits.has(z)))continue;
    hit(z,b);burst(b.x,b.y,b.col,b.pierce?6:5);
    if(b.pierce){b.hits.add(z);if(b.hits.size>=b.pierce){b.dead=true;break}}else{b.dead=true;if(b.k==='wall'){spikes(b.x,b.y,b,z);snd(180,.06,'triangle')}break}}
   if(b.x>W+30)b.dead=true}
@@ -256,14 +257,17 @@ function update(dt){
  for(const z of B.zs){const d=Z[z.ty];if(!(z.frz>=0))z.frz=0;if(!(z.frozen>=-1))z.frozen=0;if(!isFinite(z.x)||!isFinite(z.hp)){z.dead=true;B.spawned=Math.max(0,B.spawned-1);continue}z.flash=Math.max(0,z.flash-dt);if(z.frozen>0)z.frozen-=dt;else z.frz=Math.max(0,z.frz-10*dt);const mv=z.frozen>0?0:1-.6*z.frz/100;z.ph+=dt*8*mv;
   // 家の前まで歩く → 着いたら止まって家を叩き続ける（倒されるまで）
   const hx=HX(z);
-  if(z.x>hx){z.x=Math.max(hx,z.x-d.sp*z.spm*mv*dt);z.ha=0}
-  else{z.x=hx;if(!z.ha){z.ha=1;z.at=.3;z.aa=0;z.pd=0}
+  if(z.x>hx){z.ha=0;
+   if(d.hop){z.hc=((z.hc||0)+dt*mv/d.hop)%1;const air=z.hc>.25&&z.hc<.85;z.inv=d.air&&air?1:0;if(air)z.x=Math.max(hx,z.x-d.sp*z.spm*mv*dt/.6)}
+   else z.x=Math.max(hx,z.x-d.sp*z.spm*mv*dt)}
+  else{z.x=hx;z.inv=0;if(!z.ha){z.ha=1;z.at=.3;z.aa=0;z.pd=0}
    z.aa=Math.max(0,(z.aa||0)-dt*mv);z.at-=dt*mv;
    if(z.at<=0&&!z.pd){z.at=d.ai;z.aa=ZATK;z.pd=1}
    if(z.pd&&z.aa<=ZATK*.4&&z.hp>0){z.pd=0;
     if(d.rng){const h=d.s*1.7,mx=z.x-h*.43,my=cy(z.r)+30-h*.5;B.bs.push({k:'eb',x:mx,y:my,d:d.hd});burst(mx,my,'#fb4',10);burst(mx,my,'#999',6);snd(60,.18,'sawtooth')}
-    else{G.home-=d.hd;burst(X0,cy(z.r)-6,'#f44',8);floatT(X0+22,cy(z.r)-34,'-'+d.hd,'#f33',18);snd(z.ty==='boss'?70:110,.08,'sawtooth')}}}}
- for(const z of B.zs)if(z.hp<=0&&!z.dead){z.dead=true;G.kills++;const c=Math.round(Z[z.ty].rw*6*Math.pow(1.12,G.stage-1));G.coins+=c;B.earn+=c;
+    else{G.home-=d.hd;burst(X0,cy(z.r)-6,'#f44',8);floatT(X0+22,cy(z.r)-34,'-'+d.hd,'#f33',18);snd(z.ty==='boss'?70:110,.08,'sawtooth')}}}
+  if(d.lay&&z.hp>0){z.lt=(z.lt==null?d.lay:z.lt)-dt*mv;if(z.lt<=0){z.lt=d.lay;if(B.zs.filter(q=>q.ty==='mini').length<6){const r=Math.max(0,Math.min(ROWS-1,z.r+ri(-1,1)));B.zs.push({ty:'mini',r,x:z.x-10,hp:Z.mini.hp,max:Z.mini.hp,frz:0,frozen:0,flash:0,ph:RND()*6,spm:1,ha:0,at:0,aa:0,pd:0,nk:1});burst(z.x-10,cy(r),'#fff',8);floatT(z.x,cy(z.r)-70,'産卵!','#c9f',18)}}}}
+ for(const z of B.zs)if(z.hp<=0&&!z.dead){z.dead=true;if(!z.nk)G.kills++;const c=Math.round(Z[z.ty].rw*6*Math.pow(1.12,G.stage-1));G.coins+=c;B.earn+=c;
   if(B.fx.length<60)B.fx.push({k:'zdie',ty:z.ty,x:z.x,y:cy(z.r),l:.6});
   burst(z.x,cy(z.r),['#7f7','#fd5','#f6a','#6cf'][Math.floor(RND()*4)],16);floatT(z.x,cy(z.r)-30,'+💰'+fmt(c),'#ffb300')}
  B.zs=B.zs.filter(z=>!z.dead);
@@ -325,8 +329,9 @@ function draw(){
   ctx.fillStyle='#3a2a14';ctx.font='bold 11px sans-serif';ctx.fillText((u.lv>=MAXLV?'MAX ':'Lv'+u.lv+' ')+COL[u.col].n,mx,y+h-7)}
  for(const z of B.zs){const d=Z[z.ty],ap=z.aa>0?1-z.aa/ZATK:0,y=cy(z.r)+(z.ha?0:Math.abs(Math.sin(z.ph))*-6),sh=z.flash>0?(RND()-.5)*8:0,zs=zSpr(z.ty);
   ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(z.x,cy(z.r)+28,d.s*.45,7,0,0,7);ctx.fill();
-  if(z.ty==='dash'&&!z.ha){ctx.strokeStyle='#fff9';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<3;i++){ctx.moveTo(z.x+28,y-12+i*12);ctx.lineTo(z.x+55,y-12+i*12)}ctx.stroke()}
-  if(zs){const f=z.ha?(z.aa>0?4+Math.min(3,Math.floor(ap*4)):4):Math.floor(z.ph*.75)%4;drawZ(zs,f,z.x+sh,cy(z.r)+30+(d.roll&&!z.ha?d.s*.12:0),d.s)}
+  if(z.ty==='dash'&&!z.ha&&!zs){ctx.strokeStyle='#fff9';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<3;i++){ctx.moveTo(z.x+28,y-12+i*12);ctx.lineTo(z.x+55,y-12+i*12)}ctx.stroke()}
+  const hop=d.hop&&!z.ha,hc=z.hc||0,ja=hop&&hc>.25&&hc<.85?Math.min(cy(z.r)-30,Math.sin((hc-.25)/.6*Math.PI)*d.jh):0;
+  if(zs){const f=z.ha?(z.aa>0?4+Math.min(3,Math.floor(ap*4)):4):hop?(hc<.25?0:hc<.4?1:hc<.85?2:3):Math.floor(z.ph*.75)%4;drawZ(zs,f,z.x+sh,cy(z.r)+30-ja+(d.roll&&!z.ha?d.s*.12:0),d.s)}
   else{// 絵文字の敵：攻撃のときは家に向かって体を突き出す
    const k=z.aa>0?Math.sin(ap*Math.PI):0;ctx.save();ctx.translate(z.x+sh-k*18,y);if(k)ctx.rotate(-k*.35);const c=emC(d.e,d.s);ctx.drawImage(c,-c.width/2,-c.height/2);ctx.restore()}
   if(z.aa>0&&ap>.5&&ap<.9)emD('💥',X0+2,cy(z.r)-10,z.ty==='boss'?40:28);
@@ -358,7 +363,7 @@ function draw(){
  ctx.textAlign='center';ctx.textBaseline='middle';
  for(const f of B.fl){ctx.globalAlpha=Math.min(1,Math.max(0,f.l*1.5));ctx.font='bold '+f.sz+'px sans-serif';ctx.strokeStyle=f.col==='#fff'?'#0008':'#fff';ctx.lineWidth=4;ctx.strokeText(f.t,f.x,f.y);ctx.fillStyle=f.col;ctx.fillText(f.t,f.x,f.y)}ctx.globalAlpha=1;
  const bs=B.zs.find(z=>z.ty==='boss');if(bs){const bw=360,bx=W/2+X0/2-bw/2;ctx.fillStyle='#000a';ctx.beginPath();ctx.roundRect(bx-6,6,bw+12,30,10);ctx.fill();ctx.fillStyle='#552';ctx.fillRect(bx,22,bw,9);
-  ctx.fillStyle='#ff4d6d';ctx.fillRect(bx,22,bw*Math.max(0,bs.hp/bs.max),9);ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.fillText('👑 ボスゾンビ　'+fmt(Math.max(0,bs.hp))+' / '+fmt(bs.max),W/2+X0/2,14)}
+  ctx.fillStyle='#ff4d6d';ctx.fillRect(bx,22,bw*Math.max(0,bs.hp/bs.max),9);ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.fillText('👑 女王アリ　'+fmt(Math.max(0,bs.hp))+' / '+fmt(bs.max),W/2+X0/2,14)}
  if(B.banner>0){ctx.globalAlpha=Math.min(1,B.banner*2);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,H/2-36,W,72);ctx.fillStyle='#fff';ctx.font='bold 38px sans-serif';ctx.fillText(B.msg,W/2,H/2);ctx.globalAlpha=1}
 }
 const $=i=>document.getElementById(i);

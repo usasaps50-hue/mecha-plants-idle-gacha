@@ -65,6 +65,16 @@ canvas{display:block;width:100%;height:auto;border:4px solid var(--edge);border-
 .bc0{border-color:#9b8460!important}.bc1{border-color:#b9c4d0!important}.bc2{border-color:#f0c030!important}.bc3{border-color:#5fd8f0!important}.bc4{border-color:#d070ff!important;box-shadow:0 0 0 2px #ffd24a inset}
 /* 編成のレーン */
 .lane{display:flex;align-items:center;gap:8px;padding:8px;margin:6px 0;background:var(--btn2);border:3px solid var(--edge);border-radius:14px;cursor:pointer;width:100%;text-align:left;box-shadow:0 3px 0 #0002}
+.eqg{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.lr{display:flex;align-items:stretch;gap:6px}.lr .ln{align-self:center}
+.cl{display:flex;gap:6px;padding-left:38px;font-size:11px;opacity:.7}.cl span{flex:1;text-align:center}
+.slot{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--btn2);border:3px solid var(--edge);border-radius:12px;cursor:pointer;text-align:left;box-shadow:0 3px 0 #0002}
+.slot:active{transform:translateY(2px);box-shadow:none}
+.slot .tp{display:flex;align-items:center;gap:6px;min-width:0}.slot .ico{margin:0}
+.slot .tx{min-width:0;flex:1;line-height:1.3;font-size:12px}.slot .tx b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.em{border-style:dashed;opacity:.75;justify-content:center;align-items:center;min-height:64px;font-size:13px}
+.lvb{font-size:12px;padding:5px 4px;border:2px solid var(--edge);border-radius:8px;background:#7ee08a;color:#123;cursor:pointer;width:100%}.lvb:disabled{filter:grayscale(.9);opacity:.5}
+.lvb.mx{background:#ddd}
 .ln{width:32px;height:32px;border-radius:50%;background:#7a4a1a;color:#fff;display:grid;place-items:center;flex:none;font-size:15px}
 .mid{flex:1;min-width:0;line-height:1.4}
 .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
@@ -132,7 +142,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}td{padding:4px 6px;bord
 <div id="toast"></div>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const W=922,H=480,X0=130,CW=88,CH=96,ROWS=5,COLS=9,KPS=10;
+const W=922,H=480,CW=88,CH=96,ROWS=5,COLS=9,KPS=10;
+let X0=130;// 家の列の幅（ジャングル解放で2列になり広がる）
 const RND=Math.random,ri=(a,b)=>a+Math.floor(RND()*(b-a+1)),pk=a=>a[Math.floor(RND()*a.length)];
 function wp(w){let t=w.reduce((a,b)=>a+b,0),r=RND()*t;for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return i}return w.length-1}
 const fmt=n=>{n=Math.floor(n);const u=['','K','M','B','T','Qa','Qi'];let i=0,x=n;while(x>=1000&&i<u.length-1){x/=1000;i++}return i?(x<10?x.toFixed(2):x<100?x.toFixed(1):Math.floor(x))+u[i]:String(n)};
@@ -193,11 +204,17 @@ function load(){try{G=JSON.parse(localStorage.getItem(SK))}catch(e){G=null}
   const a=mkUnit('pea',0,{atk:40,spd:40,crt:30}),b=mkUnit('tanpopo',0,{atk:40,spd:40,crt:30});G.units.push(a,b);G.eq[1]=a.id;G.eq[2]=b.id}
  // 場所のデータ（古いセーブは草原に。ウェーブ30を超えていたら草原クリア1回＋ジャングル解放）
  if(!G.ms){G.map='grass';G.unl={grass:1};G.ms={};if(G.best>MAXW){G.unl.jungle=1;G.ms.grass={stage:1,best:MAXW,clr:1}}G.stage=Math.min(G.stage,MAXW);G.best=Math.min(G.best,MAXW)}
- for(const m of MAPS)G.ms[m.k]=G.ms[m.k]||{stage:1,best:0,clr:0};if(!mapOf()||!G.unl[G.map])G.map='grass'}
+ for(const m of MAPS)G.ms[m.k]=G.ms[m.k]||{stage:1,best:0,clr:0};if(!mapOf()||!G.unl[G.map])G.map='grass';
+ while(G.eq.length<10)G.eq.push(null);layout()}
+// 配置マス：0〜4＝前の列（レーン1〜5）、5〜9＝後ろの列（ジャングル解放で使える）
+const two=()=>!!(G&&G.unl&&G.unl.jungle),NS=()=>two()?10:5,laneR=i=>i%5,isBack=i=>i>=5;
+function layout(){const x=two()?226:130;if(x!==X0){X0=x;for(const k in BGC)delete BGC[k]}}
+function slotRect(i){const n=two()?2:1,g=4,w=(X0-18-(n-1)*g)/n,x=n===2&&!isBack(i)?6+w+g:6;return{x,y:laneR(i)*CH+5,w,h:CH-10}}
+const slotName=i=>'レーン'+(laneR(i)+1)+(two()?(isBack(i)?' 後ろ':' 前'):''),slotShort=i=>(laneR(i)+1)+(two()?(isBack(i)?'後':'前'):'');
 function switchMap(k){G.ms[G.map].stage=G.stage;G.ms[G.map].best=Math.max(G.ms[G.map].best,G.best);G.map=k;G.stage=G.ms[k].stage||1;G.best=Math.max(G.stage,G.ms[k].best||0);
  G.kills=0;B.spawned=0;B.zs=[];B.bs=[];B.fx=[];G.home=100;B.spT=1.5;B.banner=2.5;B.msg=mapOf().e+' '+mapOf().n+'　WAVE '+G.stage;save()}
 function clearMap(){const M=mapOf(),nx=MAPS[MAPS.indexOf(M)+1],c=++G.ms[M.k].clr;G.ms[M.k].best=MAXW;G.stage=1;G.kills=0;B.spawned=0;B.zs=[];B.bs=[];G.home=100;
- if(nx&&!G.unl[nx.k]){G.unl[nx.k]=1;switchMap(nx.k);B.msg='🎉 '+M.n+'クリア！ '+nx.e+nx.n+'へ！';toast(nx.n+' が解放されました（右上で場所を変えられます）')}
+ if(nx&&!G.unl[nx.k]){G.unl[nx.k]=1;layout();switchMap(nx.k);B.msg='🎉 '+M.n+'クリア！ '+nx.e+nx.n+'へ！';toast(nx.n+' 解放！キャラを2列に置けるようになりました')}
  else{B.msg='🎉 '+M.n+'クリア！（'+c+'回目）WAVE 1へ';G.ms[M.k].stage=1}
  B.banner=3;conf(60);snd(880,.3,'triangle');save()}
 function save(){G.lastT=Date.now();try{localStorage.setItem(SK,JSON.stringify(G))}catch(e){}}
@@ -208,7 +225,7 @@ const costAt=(u,l)=>Math.round(40*Math.pow(1.4,l-1)*(1+T[u.k].rar*.6)*(1+u.col*.
 const sellP=u=>Math.round(25*(1+T[u.k].rar)*COL[u.col].m*(1+(u.lv-1)*.5));
 
 // ===== バトル（放置・無限） =====
-let B={fx:[],zs:[],bs:[],ps:[],fl:[],sl:[0,1,2,3,4].map(()=>({t:0,atk:0,pop:0,pend:0})),spawned:0,spT:2,time:0,banner:2.5,msg:'',sec:0,earn:0};
+let B={fx:[],zs:[],bs:[],ps:[],fl:[],sl:[0,1,2,3,4,5,6,7,8,9].map(()=>({t:0,atk:0,pop:0,pend:0})),spawned:0,spT:2,time:0,banner:2.5,msg:'',sec:0,earn:0};
 const cy=r=>r*CH+CH/2;
 const hstep=()=>Math.floor(B.time*6)%12,colStr=c=>c===4?`hsl(${hstep()*30},100%,60%)`:COL[c].c;
 function burst(x,y,col,n=14){if(B.ps.length>260)n=Math.min(n,3);for(let i=0;i<n;i++)B.ps.push({x,y,vx:(RND()-.5)*260,vy:-RND()*220,l:.6+RND()*.4,col,s:4+RND()*6})}
@@ -220,7 +237,7 @@ function spawn(){const M=mapOf(),s=G.stage+M.mix,boss=G.stage%5===0&&B.spawned==
  B.zs.push({ty,r:Math.floor(RND()*ROWS),x:W+30,hp,max:hp,frz:0,frozen:0,flash:0,ph:RND()*6,spm:(1+Math.min(.5,G.stage*.01))*M.sp,ha:0,at:0,aa:0,pd:0});B.spawned++;
  if(boss){B.banner=2;B.msg='⚠️ 女王アリ出現！'}}
 function retreat(){G.stage=Math.max(1,G.stage-1);G.kills=0;B.spawned=0;B.zs=[];B.bs=[];B.fx=[];G.home=100;B.spT=2;B.banner=2.5;B.msg='撤退… WAVE '+G.stage+' で鍛え直し';save()}
-function fire(u,r,st,si=0){const R=RNG[u.k],px=X0-14,py=cy(r)-8-(u.k==='twin'?(si?10:2):0),crit=RND()<st.cr,d=st.d*(crit?2.5:1);
+function fire(u,r,st,si=0,px=X0-14){const R=RNG[u.k],py=cy(r)-8-(u.k==='twin'?(si?10:2):0),crit=RND()<st.cr,d=st.d*(crit?2.5:1);
  if(R.bite){let z=null;for(const q of B.zs)if(q.r===r&&q.x-X0<=REACH+20&&q.hp>0&&(!z||q.x<z.x))z=q;
   if(!z)return;hit(z,{d,crit});for(const q of B.zs)if(q!==z&&q.hp>0&&Math.hypot(q.x-z.x,cy(q.r)-cy(z.r))<60)hit(q,{d:d*.5,crit});
   B.fx.push({k:'bite',x:z.x,y:cy(z.r),l:.35});burst(z.x,cy(z.r),'#fa3',10);burst(z.x,cy(z.r),'#fff',6);floatT(z.x,cy(z.r)-46,'ガブッ!','#ff7a00',22);snd(140,.08,'sawtooth');return}
@@ -243,11 +260,11 @@ function update(dt){
  G.home=Math.min(100,G.home+dt);
  B.sec+=dt;if(B.sec>=1){B.sec-=1;G.rate=G.rate*.97+B.earn*.03;B.earn=0}
  if(B.spawned<KPS){B.spT-=dt;if(B.spT<=0){spawn();B.spT=Math.max(.55,2.4*Math.pow(.97,G.stage-1))*(.7+RND()*.6)}}
- for(let r=0;r<ROWS;r++){const u=U(G.eq[r]),s=B.sl[r];s.pop=Math.max(0,s.pop-dt);s.atk=Math.max(0,s.atk-dt);if(!u){s.t=0;continue}
+ for(let i=0;i<NS();i++){const r=laneR(i),u=U(G.eq[i]),s=B.sl[i];s.pop=Math.max(0,s.pop-dt);s.atk=Math.max(0,s.atk-dt);if(!u){s.t=0;continue}
   const st=stat(u),R=RNG[u.k];s.t+=dt;s.iv=st.iv;
   const tg=R.home?B.zs.some(z=>z.x<W-10):R.bite?B.zs.some(z=>z.r===r&&z.x-X0<=REACH&&z.hp>0):B.zs.some(z=>z.r===r&&z.x<W+10);
   if(!s.pend&&s.t>=st.iv&&tg){s.t=0;s.pend=1;s.atk=.5;s.pop=.15;s.sh=0}
-  const SHT=R.shots||[.25];while(s.pend&&s.sh<SHT.length&&s.atk<=SHT[s.sh]){fire(u,r,st,s.sh);s.sh++}if(s.pend&&s.sh>=SHT.length)s.pend=0}
+  const SHT=R.shots||[.25];while(s.pend&&s.sh<SHT.length&&s.atk<=SHT[s.sh]){const q=slotRect(i);fire(u,r,st,s.sh,q.x+q.w-2);s.sh++}if(s.pend&&s.sh>=SHT.length)s.pend=0}
  for(const b of B.bs){
   // 敵の砲弾：まっすぐ左へ飛んで、家の線に当たったらホームHPを減らす
   if(b.k==='eb'){b.x-=EBS*dt;if(b.x<=X0+4){b.dead=true;G.home-=b.d;burst(X0,b.y,'#f93',14);burst(X0,b.y,'#777',8);floatT(X0+24,b.y-18,'-'+b.d,'#f33',20);snd(80,.15,'sawtooth')}continue}
@@ -328,19 +345,19 @@ function drawOrb(b){const c=b.hue!=null?`hsl(${(b.hue+hstep()*30)%360},100%,60%)
  const r=b.crit?24:18,g=glow(c,r);ctx.drawImage(g,b.x-r,b.y-r);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,b.crit?7:5,0,7);ctx.fill()}
 function draw(){
  ctx.drawImage(bgImg(),0,0);const hs=hstep();
- for(let r=0;r<ROWS;r++){const u=U(G.eq[r]);if(u&&RNG[u.k].bite){ctx.fillStyle='rgba(255,140,40,.13)';ctx.fillRect(X0,r*CH+4,REACH,CH-8);ctx.strokeStyle='rgba(255,120,30,.45)';ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X0+REACH,r*CH+6);ctx.lineTo(X0+REACH,r*CH+CH-6);ctx.stroke();ctx.setLineDash([])}}
- for(let r=0;r<ROWS;r++){const u=U(G.eq[r]),s=B.sl[r],x=6,y=r*CH+5,w=X0-18,h=CH-10;
+ for(let r=0;r<ROWS;r++){const u=[G.eq[r],two()?G.eq[r+5]:null].map(U).find(v=>v&&RNG[v.k].bite);if(u){ctx.fillStyle='rgba(255,140,40,.13)';ctx.fillRect(X0,r*CH+4,REACH,CH-8);ctx.strokeStyle='rgba(255,120,30,.45)';ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X0+REACH,r*CH+6);ctx.lineTo(X0+REACH,r*CH+CH-6);ctx.stroke();ctx.setLineDash([])}}
+ for(let i=0;i<NS();i++){const r=laneR(i),u=U(G.eq[i]),s=B.sl[i],{x,y,w,h}=slotRect(i),k2=w/112;
   ctx.fillStyle=u?'#fff8dc':'rgba(255,255,255,.45)';ctx.strokeStyle=u&&u.col?colStr(u.col):'#7a4a1a';ctx.lineWidth=u&&u.col?5:3;
   ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();ctx.stroke();
   ctx.textAlign='center';ctx.textBaseline='middle';
-  if(!u){ctx.fillStyle='rgba(122,74,26,.7)';ctx.font='bold 14px sans-serif';ctx.fillText('＋ 空き',x+w/2,y+h/2-6);ctx.font='bold 10px sans-serif';ctx.fillText('タップで配置',x+w/2,y+h/2+12);continue}
+  if(!u){ctx.fillStyle='rgba(122,74,26,.7)';ctx.font='bold 14px sans-serif';ctx.fillText('＋ 空き',x+w/2,y+h/2-6);ctx.font='bold 10px sans-serif';ctx.fillText(two()?(isBack(i)?'後ろ':'前'):'タップで配置',x+w/2,y+h/2+12);continue}
   const mx=x+w/2,sp=sprOf(u.k);
   if(u.col){const g=glow(colStr(u.col),42);ctx.drawImage(g,mx-42,y+h/2-48)}
   const f=sp?(s.atk>0?4+Math.min(3,Math.floor((1-s.atk/.5)*4)):Math.floor(B.time*6+r)%4):0,im=unitImg(u.k,u.col,f,u.col===4?hs:0),sc=1+s.pop*.8;
-  ctx.save();ctx.translate(mx,y+h-16);ctx.scale(sc,sc);if(!sp)ctx.rotate(Math.sin(B.time*3+r)*.05);ctx.drawImage(im,-64,-112);ctx.restore();
+  ctx.save();ctx.translate(mx,y+h-16);ctx.scale(sc*k2,sc*k2);if(!sp)ctx.rotate(Math.sin(B.time*3+r)*.05);ctx.drawImage(im,-64,-112);ctx.restore();
   if(u.col>=3&&RND()<.06&&B.ps.length<240)B.ps.push({x:x+RND()*w,y:y+RND()*h*.7,vx:0,vy:-20,l:.5,col:u.col===4?`hsl(${hs*30},100%,70%)`:'#e6fdff',s:3+RND()*3});
   ctx.fillStyle='#0002';ctx.fillRect(x+8,y+h-17,w-16,4);ctx.fillStyle=u.col?colStr(u.col):'#ffb300';ctx.fillRect(x+8,y+h-17,(w-16)*Math.min(1,s.t/(s.iv||1)),4);
-  ctx.fillStyle='#3a2a14';ctx.font='bold 11px sans-serif';ctx.fillText((u.lv>=MAXLV?'MAX ':'Lv'+u.lv+' ')+COL[u.col].n,mx,y+h-7)}
+  ctx.fillStyle='#3a2a14';ctx.font='bold 11px sans-serif';ctx.fillText((u.lv>=MAXLV?'MAX':'Lv'+u.lv)+(w>105?' '+COL[u.col].n:''),mx,y+h-7)}
  for(const z of B.zs){const d=Z[z.ty],ap=z.aa>0?1-z.aa/ZATK:0,y=cy(z.r)+(z.ha?0:Math.abs(Math.sin(z.ph))*-6),sh=z.flash>0?(RND()-.5)*8:0,zs=zSpr(z.ty);
   ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(z.x,cy(z.r)+28,d.s*.45,7,0,0,7);ctx.fill();
   if(z.ty==='dash'&&!z.ha&&!zs){ctx.strokeStyle='#fff9';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<3;i++){ctx.moveTo(z.x+28,y-12+i*12);ctx.lineTo(z.x+55,y-12+i*12)}ctx.stroke()}
@@ -398,7 +415,7 @@ const SORTS={pw:['戦闘力',(a,b)=>pw(b)-pw(a)],col:['カラー',(a,b)=>b.col-a
 const sortChips=(cur,v)=>`<div class=chips>${Object.entries(SORTS).map(([k,[n]])=>`<button class="chip ${cur===k?'on':''}" onclick="${v}='${k}';render()">${n}順</button>`).join('')}</div>`;
 const badges=u=>`<span class="cb c${u.col}">${COL[u.col].n}</span><span class=gd>個体${grade(u)}</span> Lv${u.lv}${u.lv>=MAXLV?'<span class=tg>MAX</span>':''}`;
 const laneOf=id=>G.eq.indexOf(id);
-function uc(u){const t=T[u.k],j=laneOf(u.id);return `<div class="uc bc${u.col}" onclick="openUnit(${u.id})">${j>=0?`<span class=eqm>レーン${j+1}</span>`:''}<span class="rbn rb r${t.rar}">${RAR[t.rar]}</span>${icoHTML(u.k,56,u.col)}<div class=un>${t.n}</div><div><span class="cb c${u.col}">${COL[u.col].n}</span></div><div>${u.lv>=MAXLV?'Lv MAX':'Lv'+u.lv} ⚔️${fmt(pw(u))}</div></div>`}
+function uc(u){const t=T[u.k],j=laneOf(u.id);return `<div class="uc bc${u.col}" onclick="openUnit(${u.id})">${j>=0?`<span class=eqm>レーン${slotShort(j)}</span>`:''}<span class="rbn rb r${t.rar}">${RAR[t.rar]}</span>${icoHTML(u.k,56,u.col)}<div class=un>${t.n}</div><div><span class="cb c${u.col}">${COL[u.col].n}</span></div><div>${u.lv>=MAXLV?'Lv MAX':'Lv'+u.lv} ⚔️${fmt(pw(u))}</div></div>`}
 function render(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
  $('pnl').innerHTML=TAB==='eq'?vEq():TAB==='gacha'?vGacha():vBox();
  const sh=$('sheet');if(SH){const sc=sh.classList.contains('on')&&SH.keep?$('sbox').scrollTop:0;$('sbox').innerHTML=vSheet();sh.classList.add('on');$('sbox').scrollTop=sc;SH.keep=1}else sh.classList.remove('on');
@@ -410,36 +427,48 @@ $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSh()});
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{if(busy)return;TAB=b.dataset.t;SH=null;if(TAB!=='gacha'&&GA&&GA.ph==='res')GA=null;render();$('pnl').scrollIntoView({behavior:'smooth',block:'start'})});
 
 // --- 編成 ---
-function bestTeam(){return [...G.units].sort((a,b)=>pw(b)-pw(a)).slice(0,5)}
-function vEq(){const tot=G.eq.reduce((a,id)=>a+(U(id)?pw(U(id)):0),0),bt=bestTeam().reduce((a,u)=>a+pw(u),0);
+function bestTeam(){return [...G.units].sort((a,b)=>pw(b)-pw(a)).slice(0,NS())}
+const eqIds=()=>G.eq.slice(0,NS()).filter(id=>U(id));
+function slotHTML(i){const u=U(G.eq[i]);
+ if(!u)return `<button class="slot em" onclick="openLane(${i})">＋ ${two()?(isBack(i)?'後ろ':'前'):'キャラを置く'}</button>`;
+ const c=lvCost(u);return `<div class="slot bc${u.col}" onclick="openLane(${i})"><div class=tp>${icoHTML(u.k,40,u.col)}<span class=tx><b>${T[u.k].n.replace(/^.*・/,'')}</b>${u.lv>=MAXLV?'Lv MAX':'Lv'+u.lv} ⚔️${fmt(pw(u))}</span></div>`+
+  (u.lv>=MAXLV?`<button class="lvb mx" disabled>MAX</button>`:`<button class=lvb data-cost="${c}" onclick="event.stopPropagation();lvUp(${u.id},1,1)">▲Lvアップ 💰${fmt(c)}</button>`)+`</div>`}
+function vEq(){const tot=eqIds().reduce((a,id)=>a+pw(U(id)),0),bt=bestTeam().reduce((a,u)=>a+pw(u),0),la=lvAllPlan();
  return `<div class=ph><h3>🧩 編成</h3><span>総戦闘力 <b>⚔️${fmt(tot)}</b></span></div>
- <button class="gbtn g" onclick="autoEq()">✨ おまかせ編成（最強の5体）${bt>tot?`<small>今より ⚔️+${fmt(bt-tot)} 強くなります</small>`:'<small>いまが最強の編成です</small>'}</button>
- ${G.eq.map((id,r)=>{const u=U(id);return `<div class="lane ${u?'bc'+u.col:''}" onclick="openLane(${r})"><span class=ln>${r+1}</span>${u?`${icoHTML(u.k,46,u.col)}<span class=mid><span class=nm>${T[u.k].n}</span>${badges(u)}</span><span class=pw>⚔️${fmt(pw(u))}</span><button class=mb onclick="event.stopPropagation();unEq(${r})">外す</button>`:`<span class="mid empty">空きレーン ― タップしてキャラを置く</span><span class=mb>＋ 置く</span>`}</div>`}).join('')}
- <p class=mu>レーンをタップ（またはバトル画面の左の家のマスをタップ）すると、置くキャラを選べます。<br>🌼タンポポは全レーンを攻撃。ほかのキャラは自分のレーンだけを守ります。<br>🐜敵は家の前まで来ると、倒されるまで家を攻撃し続けます。大砲アリは離れた所から砲撃してきます。ダンゴムシは転がっている間かたいので、家の前で体を開いたときがねらい目。</p>`}
-function unEq(r){G.eq[r]=null;save();render()}
-function autoEq(){const L=bestTeam(),old=G.eq.slice();const ids=L.map(u=>u.id);
- // すでに置いてあるキャラはなるべく同じレーンのまま
- const ne=[null,null,null,null,null];old.forEach((id,r)=>{if(ids.includes(id))ne[r]=id});ids.filter(id=>!ne.includes(id)).forEach(id=>{const r=ne.indexOf(null);if(r>=0)ne[r]=id});
- G.eq=ne;save();toast('最強の5体を編成しました');render()}
-function pickLane(r,id){const j=laneOf(id);if(j!==r){if(j>=0)G.eq[j]=G.eq[r];G.eq[r]=id;save();snd(620,.1,'triangle');toast(`レーン${r+1} に ${T[U(id).k].n} を置きました`)}SH=null;render()}
+ <div class=two><button class="gbtn g" onclick="autoEq()">✨ おまかせ編成${bt>tot?`<small>⚔️+${fmt(bt-tot)} 強くなる</small>`:'<small>いまが最強</small>'}</button>
+ <button class="gbtn b" ${la.n?'':'disabled'} onclick="lvAll()">⬆️ まとめて強化${la.n?`<small>+${la.n}Lv（💰${fmt(la.c)}）</small>`:'<small>コインが足りません</small>'}</button></div>
+ <div class=eqg>${two()?'<div class=cl><span>後ろ</span><span>前（家の入口）</span></div>':''}
+ ${[0,1,2,3,4].map(r=>`<div class=lr><span class=ln>${r+1}</span>${two()?slotHTML(r+5):''}${slotHTML(r)}</div>`).join('')}</div>
+ <p class=mu>マスをタップ → キャラを選ぶ（左のバトル画面の家のマスでもOK）。▲Lv でその場でレベルアップ。${two()?'':'<br>🌴 ジャングルに行くと、キャラを2列（10体）置けるようになります。'}</p>
+ <details class=mu><summary>あそび方のヒント</summary>🌼タンポポは全レーンを攻撃。ほかのキャラは自分のレーンだけを守ります（後ろの列でも同じ）。<br>🐜敵は家の前まで来ると、倒されるまで家を攻撃し続けます。大砲アリは離れた所から砲撃。ダンゴムシは転がっている間かたいので、家の前で体を開いたときがねらい目。バッタは跳んでいる間は弾が当たりません。</details>`}
+// まとめて強化：編成中のキャラを、いちばん安いレベルアップから順に、コインがある分だけ
+function lvAllPlan(){const L=eqIds().map(id=>{const u=U(id);return{u,lv:u.lv}});let coins=G.coins,n=0,c=0;
+ for(;;){let m=null,mc=1e300;for(const q of L)if(q.lv<MAXLV){const k=costAt(q.u,q.lv);if(k<mc){mc=k;m=q}}if(!m||coins<mc||n>2000)break;coins-=mc;c+=mc;m.lv++;n++}return{n,c,L}}
+function lvAll(){const p=lvAllPlan();if(!p.n){toast('コインが足りません');return}G.coins-=p.c;for(const q of p.L)q.u.lv=q.lv;snd(760,.18,'triangle');toast(`編成中のキャラを合計 +${p.n}Lv 強化しました`);save();render()}
+function unEq(i){G.eq[i]=null;save();render()}
+function autoEq(){const L=bestTeam(),old=G.eq.slice();const ids=L.map(u=>u.id),n=NS();
+ // すでに置いてあるキャラはなるべく同じマスのまま
+ const ne=Array(10).fill(null);old.forEach((id,i)=>{if(i<n&&ids.includes(id))ne[i]=id});ids.filter(id=>!ne.includes(id)).forEach(id=>{const i=ne.slice(0,n).indexOf(null);if(i>=0)ne[i]=id});
+ G.eq=ne;save();toast(`最強の${n}体を編成しました`);render()}
+function pickLane(i,id){const j=laneOf(id);if(j!==i){if(j>=0)G.eq[j]=G.eq[i];G.eq[i]=id;save();snd(620,.1,'triangle');toast(`${slotName(i)} に ${T[U(id).k].n} を置きました`)}SH=null;render()}
 
 // --- シート ---
 function vSheet(){if(SH.t==='map')return sMap();if(SH.t==='lane')return sLane();if(SH.t==='unit')return sUnit();if(SH.t==='bulk')return sBulk();return ''}
 function sMap(){return `<div class=shd><h3>🗺️ 行く場所</h3><button class=x onclick="closeSh()">✕</button></div><p class=mu>30ウェーブまで行くとクリア。場所を変えるまで、ウェーブ1に戻ってずっと繰り返します。</p>
  ${MAPS.map((m,i)=>{const d=G.ms[m.k],on=G.unl[m.k],cur=m.k===G.map;return on?`<button class="row ${cur?'cur':''}" onclick="goMap('${m.k}')"><span style="font-size:30px">${m.e}</span><span class=mid><span class=nm>${m.n}${cur?' <span class=tg>いまここ</span>':''}</span>クリア ${d.clr}回 ・ いまウェーブ ${cur?G.stage:d.stage}<br><span class=mu>${m.hp>1?`敵のHP×${m.hp}・攻撃×${m.dm}・コイン×${m.rw}`:'ふつうの強さ'}</span></span></button>`:`<div class=row style="opacity:.55"><span style="font-size:30px">🔒</span><span class=mid><span class=nm>${m.n}</span>${MAPS[i-1].n}を30ウェーブクリアで解放</span></div>`}).join('')}`}
 function goMap(k){if(G.unl[k]&&k!==G.map){switchMap(k);toast(mapOf().n+' へ移動しました')}SH=null;render()}
-function sLane(){const r=SH.r,cur=U(G.eq[r]),cp=cur?pw(cur):0,L=[...G.units].sort(SORTS[LSORT][1]);
- return `<div class=shd><h3>レーン${r+1} に置くキャラ</h3>${cur?`<button class=mb onclick="unEq(${r});SH=null;render()">外す</button>`:''}<button class=x onclick="closeSh()">✕</button></div>${sortChips(LSORT,'LSORT')}
- ${L.map(u=>{const p=pw(u),j=laneOf(u.id),df=p-cp;return `<button class="row bc${u.col} ${cur&&cur.id===u.id?'cur':''}" onclick="pickLane(${r},${u.id})">${icoHTML(u.k,44,u.col)}<span class=mid><span class=nm>${T[u.k].n}</span>${badges(u)}${j>=0?` <span class=tg>${j===r?'ここに配置中':'レーン'+(j+1)+'から移動'}</span>`:''}</span><span class=pw>⚔️${fmt(p)}<br>${cur&&cur.id!==u.id?(df>0?`<span class=up>▲${fmt(df)}</span>`:df<0?`<span class=dn>▼${fmt(-df)}</span>`:''):''}</span></button>`}).join('')}`}
+function sLane(){const r=SH.r,nm=slotName(r),cur=U(G.eq[r]),cp=cur?pw(cur):0,L=[...G.units].sort(SORTS[LSORT][1]);
+ return `<div class=shd><h3>${nm} に置くキャラ</h3>${cur?`<button class=mb onclick="unEq(${r});SH=null;render()">外す</button>`:''}<button class=x onclick="closeSh()">✕</button></div>${sortChips(LSORT,'LSORT')}
+ ${L.map(u=>{const p=pw(u),j=laneOf(u.id),df=p-cp;return `<button class="row bc${u.col} ${cur&&cur.id===u.id?'cur':''}" onclick="pickLane(${r},${u.id})">${icoHTML(u.k,44,u.col)}<span class=mid><span class=nm>${T[u.k].n}</span>${badges(u)}${j>=0?` <span class=tg>${j===r?'ここに配置中':slotShort(j)+'から移動'}</span>`:''}</span><span class=pw>⚔️${fmt(p)}<br>${cur&&cur.id!==u.id?(df>0?`<span class=up>▲${fmt(df)}</span>`:df<0?`<span class=dn>▼${fmt(-df)}</span>`:''):''}</span></button>`}).join('')}`}
 function sUnit(){const u=U(SH.id);if(!u){SH=null;return ''}const t=T[u.k],s=stat(u),c=lvCost(u),j=laneOf(u.id);
  return `<div class=shd><h3>${t.n}</h3><button class=x onclick="closeSh()">✕</button></div>
  <div class=who style="margin:8px 0">${icoHTML(u.k,96,u.col,1)}<div><span class="rb r${t.rar}">${RAR[t.rar]}</span>${badges(u)}<div style="font-size:20px">⚔️${fmt(pw(u))}</div><span class=mu>${t.desc}</span></div></div>
  <table><tr><td>カラー<td><span class="cb c${u.col}">${COL[u.col].n}</span> 火力×${COL[u.col].m}<tr><td>攻撃力<td>${fmt(s.d)}${u.k==='tanpopo'?`（弾1発 ${fmt(s.d*.45)} × ${orbN(u)}発）`:''}<span class=mu> 個体値${u.iv.atk}</span><tr><td>攻撃間隔<td>${s.iv.toFixed(2)}秒<span class=mu> 個体値${u.iv.spd}</span><tr><td>会心率<td>${(s.cr*100).toFixed(1)}%（×2.5）<span class=mu> 個体値${u.iv.crt}</span><tr><td>個体値ランク<td><span class=gd>${grade(u)}</span> 合計 ${u.iv.atk+u.iv.spd+u.iv.crt} / 300</table>
  ${u.lv>=MAXLV?`<button class=gbtn disabled>Lv MAX（${MAXLV}）</button>`:`<div class=two><button class=gbtn data-cost="${c}" onclick="lvUp(${u.id},1)">Lv+1<small>💰${fmt(c)}</small></button><button class="gbtn b" data-cost="${c}" onclick="lvUp(${u.id},999)">できるだけ上げる<small>最大 Lv${MAXLV}</small></button></div>`}
- <div style="margin-top:6px">${j>=0?`レーン${j+1} に配置中。別のレーンへ：`:'レーンに置く：'}</div>
- <div class=lbs>${[0,1,2,3,4].map(r=>{const o=U(G.eq[r]);return `<button class="lb ${r===j?'on':''}" onclick="pickLane(${r},${u.id})">${r+1}<small>${o?(o.id===u.id?'ここ':T[o.k].n.replace('メカ・','').slice(0,5)):'空き'}</small></button>`}).join('')}</div>
- ${j>=0?`<button class=mb onclick="unEq(${j});render()">レーンから外す</button>`:SH.sell?`<p>本当に売りますか？ 💰${fmt(sellP(u))}</p><div class=two><button class=gbtn onclick="sell(${u.id})">売る</button><button class="gbtn b" onclick="SH.sell=0;render()">やめる</button></div>`:`<button class=mb onclick="SH.sell=1;render()">売る（💰${fmt(sellP(u))}）</button>`}`}
-function lvUp(id,max){const u=U(id);let n=0;while(n<max&&u.lv<MAXLV){const c=lvCost(u);if(G.coins<c)break;G.coins-=c;u.lv++;n++}if(!n){toast('コインが足りません');return}snd(700,.15,'triangle');toast(`Lv${u.lv} になりました（+${n}）`);save();render()}
+ <div style="margin-top:6px">${j>=0?`${slotName(j)} に配置中。別のマスへ：`:'マスに置く：'}</div>
+ ${(two()?[[0,'前'],[5,'後ろ']]:[[0,'']]).map(([o0,lb])=>`${lb?`<div class=mu style="margin:2px 0">${lb}の列</div>`:''}<div class=lbs>${[0,1,2,3,4].map(r0=>{const r=r0+o0;const o=U(G.eq[r]);return `<button class="lb ${r===j?'on':''}" onclick="pickLane(${r},${u.id})">${r0+1}<small>${o?(o.id===u.id?'ここ':T[o.k].n.replace('メカ・','').slice(0,5)):'空き'}</small></button>`}).join('')}</div>`).join('')}
+ ${j>=0?`<button class=mb onclick="unEq(${j});render()">外す</button>`:SH.sell?`<p>本当に売りますか？ 💰${fmt(sellP(u))}</p><div class=two><button class=gbtn onclick="sell(${u.id})">売る</button><button class="gbtn b" onclick="SH.sell=0;render()">やめる</button></div>`:`<button class=mb onclick="SH.sell=1;render()">売る（💰${fmt(sellP(u))}）</button>`}`}
+function lvUp(id,max,q){const u=U(id);let n=0;while(n<max&&u.lv<MAXLV){const c=lvCost(u);if(G.coins<c)break;G.coins-=c;u.lv++;n++}if(!n){toast('コインが足りません');return}snd(700,.15,'triangle');toast(`Lv${u.lv} になりました（+${n}）`);save();render()}
 function sell(id){const u=U(id);if(!u||laneOf(id)>=0)return;G.coins+=sellP(u);G.units=G.units.filter(x=>x.id!==id);toast('💰'+fmt(sellP(u))+' で売りました');SH=null;save();render()}
 const BULK=[['ノーマルカラーの N',0,0],['ノーマルカラーの N・R',0,1],['シルバー以下の N・R',1,1],['シルバー以下のぜんぶ',1,3]];
 const bulkList=i=>G.units.filter(u=>laneOf(u.id)<0&&u.col<=BULK[i][1]&&T[u.k].rar<=BULK[i][2]);
@@ -492,10 +521,10 @@ function spinR(){if(busy||!GA||GA.ph!=='roul')return;busy=1;const f=GA.auto?.5:1
 
 // ===== 入力・ループ =====
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
- if(x<X0&&!busy)openLane(Math.min(ROWS-1,Math.floor(y/CH)))});
+ if(x<X0&&!busy){const r=Math.min(ROWS-1,Math.floor(y/CH)),q=slotRect(r);openLane(two()&&x<q.x-2?r+5:r)}});
 const BASE=3;// 通常の速さ（前の×3を×1にした）
 $('mapb').onclick=()=>{if(busy)return;SH={t:'map'};render()};
-let SPD=1;$('spd').onclick=e=>{SPD=SPD===1?2:SPD===2?3:1;e.currentTarget.textContent='⏩ ×'+SPD};
+let SPD=1;$('spd').onclick=e=>{SPD=SPD===1?2:SPD===2?3:1;G.spd=SPD;save();e.currentTarget.textContent='⏩ ×'+SPD};
 function offline(){const gap=(Date.now()-G.lastT)/1000;if(gap<60||G.rate<=0)return;const sec=Math.min(gap,8*3600),c=Math.floor(G.rate*sec*.6);if(c<=0)return;G.coins+=c;save();
  const o=$('ov');o.innerHTML=`<h1>おかえり！</h1><div>放置していた ${Math.floor(sec/3600)}時間${Math.floor(sec%3600/60)}分 の間に</div><div style="font-size:30px">💰 +${fmt(c)}</div><button onclick="this.parentNode.style.display='none'">受け取る</button>`;o.style.display='flex'}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else offline()});
@@ -503,7 +532,7 @@ addEventListener('pagehide',save);
 setInterval(()=>{if(!document.hidden)save()},4000);
 let last=performance.now();
 function loop(t){let rem=Math.min(.05,(t-last)/1000)*SPD*BASE;last=t;while(rem>1e-6){const s=Math.min(.05,rem);update(s);rem-=s}draw();updUI();requestAnimationFrame(loop)}
-load();offline();B.msg=mapOf().e+' '+mapOf().n+'　WAVE '+G.stage;render();requestAnimationFrame(loop);
+load();SPD=G.spd||1;$('spd').textContent='⏩ ×'+SPD;offline();B.msg=mapOf().e+' '+mapOf().n+'　WAVE '+G.stage;render();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
